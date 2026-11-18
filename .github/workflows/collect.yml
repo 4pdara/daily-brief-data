@@ -1,0 +1,41 @@
+name: Collect brief data
+
+on:
+  schedule:
+    # 22:17 UTC Sat–Wed = 00:17 (winter) / 01:17 (summer) Israel time, Sun–Thu.
+    # Off the top of the hour and well before the 03:43 brief, so GitHub's
+    # scheduling delays still leave plenty of margin.
+    - cron: "17 22 * * 6,0-3"
+  workflow_dispatch:
+
+# The workflow's own GITHUB_TOKEN can write only to this repo (daily-brief-data).
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Collect data from all repos (read-only token)
+        env:
+          BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
+        run: python3 scripts/collect.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "daily-brief-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -q -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
