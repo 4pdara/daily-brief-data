@@ -14,7 +14,7 @@ from it, so new repos are covered automatically with nothing to attach by hand.
 **This repo must stay private.** It contains commit messages, issues and build
 status from private repositories.
 
-- Schedule: `17 22 * * *` (UTC) = 00:17 winter / 01:17 summer Israel time every day, plus manual `workflow_dispatch`
+- Schedule: 08:00 every day in `Asia/Jerusalem`, plus manual `workflow_dispatch`
 - Reads other repos with `BRIEF_TOKEN` (read-only); writes here with the
   workflow's own `GITHUB_TOKEN`
 

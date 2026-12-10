@@ -2,8 +2,8 @@ name: Collect brief data
 
 on:
   schedule:
-    # 22:17 UTC = 00:17 (winter) / 01:17 (summer) Israel time, every day.
-    - cron: "17 22 * * *"
+    - cron: "0 8 * * *"
+      timezone: "Asia/Jerusalem"
   workflow_dispatch:
     inputs:
       telegram_setup:
