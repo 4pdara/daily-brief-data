@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from html import escape, unescape
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -41,7 +42,7 @@ WORK_TOPICS = (
 
 def report_cutoff(generated, history_dir):
     for path in sorted(history_dir.glob("????-??-??.json"), reverse=True):
-        if path.stem >= generated.date().isoformat():
+        if path.stem >= generated.astimezone(ISRAEL).date().isoformat():
             continue
         with path.open(encoding="utf-8") as previous:
             return datetime.fromisoformat(json.load(previous)["generated_at"])
@@ -98,92 +99,123 @@ def rtl_lines(message):
     return "\n".join(f"\u200f{line}" if line else "" for line in message.split("\n"))
 
 
-def latest_commit_line(repos):
-    candidates = ((repo, commit) for repo in repos for commit in repo["commits"])
-    latest = max(candidates, key=lambda pair: datetime.fromisoformat(pair[1]["author_date"]), default=None)
-    if latest is None:
-        return "לא נמצא קומיט באיסוף האחרון."
-
-    repo, commit = latest
-    title = " ".join(commit["message"].split("\n", 1)[0].split())
-    if len(title) > 145:
-        title = title[:144].rsplit(" ", 1)[0] + "…"
-    title = title or "לפרטי הקומיט"
-    url = f"{repo['html_url']}/commit/{commit['sha']}"
-    time = datetime.fromisoformat(commit["author_date"]).astimezone(ISRAEL).strftime("%d.%m %H:%M")
-    return f"{isolate_text(repo['name'])} · {isolate_text(time)}\n{telegram_link(title, url)}"
+def latest_commit_line(repo):
+    commit = repo.get("latest_commit") or max(
+        repo["commits"],
+        key=lambda item: datetime.fromisoformat(item["author_date"]),
+        default=None,
+    )
+    if commit is None:
+        return "לא נמצא קומיט."
+    title = " ".join(commit["message"].split("\n", 1)[0].split()) or "לפרטי הקומיט"
+    if len(title) > 240:
+        title = title[:239].rsplit(" ", 1)[0] + "…"
+    return telegram_link(title, f"{repo['html_url']}/commit/{commit['sha']}")
 
 
-def open_work(repos, cutoff):
-    candidates = []
-    for repo in repos:
-        completed = set()
-        for run in sorted(repo.get("actions_runs", []), key=lambda item: item["created_at"], reverse=True):
-            key = (run["workflow"], run["branch"])
-            if key in completed or run["conclusion"] not in ("success", "failure", "timed_out"):
-                continue
-            completed.add(key)
-            if run["conclusion"] != "success" and datetime.fromisoformat(run["created_at"]) > cutoff:
-                detail = "לברר למה הבדיקה האוטומטית נכשלה"
-                if "windows" in (run["workflow"] or "").lower():
-                    detail = "לברר למה הבדיקה ב־Windows נכשלה"
-                candidates.append((0, repo["name"], detail, run["url"]))
-        for item in repo.get("open_pull_requests", []):
-            title = short_hebrew(item["title"])
-            draft = item.get("draft")
-            detail = "להמשיך לעבוד על טיוטה פתוחה" if draft else "לעבור על שינוי שמחכה למיזוג"
-            if title:
-                detail = f"{detail} — {title}"
-            candidates.append((2 if draft else 1, repo["name"], detail, item["url"]))
-        for item in repo.get("open_issues", []):
-            title = short_hebrew(item["title"])
-            detail = f"לטפל בנושא פתוח — {title}" if title else "לעבור על משימה פתוחה"
-            candidates.append((3, repo["name"], detail, item["url"]))
+def plan_description(text):
+    if re.search(r"^s-\d+\.\s*next action.*house requests and profile", text, re.I):
+        return "להמשיך לשלב בקשות בתי המכירות ועדכון הפרופיל"
+    if re.search(r"portable lexical model|integrate real /system", text, re.I):
+        return "לחבר את הגישה לקובצי המערכת ולבדוק אותה ב־Windows"
+    if re.search(r"\b(?:booting it in|import into) wsl2\b", text, re.I):
+        return "לבדוק על מחשב Windows שהמערכת עולה ב־WSL2 ושהקונטיינר מתחיל לפעול"
+    if text.startswith("תנאי קבלה לשיעור הראשון"):
+        return "כשהמימוש זמין, לבדוק ששיעור שלם עובד, מהקלטה ועד תרגום ומשוב"
+    if "צריך עוד כתבי יד מתועתקים" in text:
+        return "לאסוף עוד כתבי יד מתועתקים עם הרשאה, ואז לאמן מחדש את המודל הכללי"
+    return short_hebrew(text, limit=160)
 
+
+def documented_work(repo):
+    fallback = ""
+    for note in repo.get("work_plan", []):
+        text = note["text"]
+        # A merged PR can still appear in the latest written plan.
+        if not repo.get("open_pull_requests") and re.match(r"^(?:למזג|merge\b)", text, re.I):
+            continue
+        url = f"{repo['html_url']}/blob/{note['revision']}/{quote(note['path'])}#L{note['line']}"
+        description = plan_description(text)
+        if description:
+            return f"{isolate_text(description)} · {telegram_link('מקור', url)}"
+        fallback = fallback or telegram_link("לעיין בצעד הבא במסמך העבודה", url)
+    return fallback
+
+
+def open_work(repo, cutoff):
     work = []
-    seen = set()
-    for _, name, detail, url in sorted(candidates, key=lambda row: row[0]):
-        if name not in seen:
-            work.append(f"• {telegram_link(name, url)} — {escape(detail)}.")
-            seen.add(name)
-        if len(work) == 4:
+    plan = documented_work(repo)
+    if plan:
+        work.append(plan)
+
+    completed = set()
+    runs = sorted(repo.get("actions_runs", []), key=lambda item: item["created_at"], reverse=True)
+    for run in runs:
+        key = (run["workflow"], run["branch"])
+        if key in completed or run["conclusion"] not in ("success", "failure", "timed_out"):
+            continue
+        completed.add(key)
+        if run["conclusion"] != "success" and datetime.fromisoformat(run["created_at"]) > cutoff:
+            detail = "לברר למה הבדיקה האוטומטית נכשלה"
+            if "windows" in (run["workflow"] or "").lower():
+                detail = "לברר למה הבדיקה ב־Windows נכשלה"
+            work.append(telegram_link(detail, run["url"]))
             break
-    return work
+
+    if not work:
+        pulls = repo.get("open_pull_requests", [])
+        issues = repo.get("open_issues", [])
+        if pulls:
+            pull = next((item for item in pulls if not item.get("draft")), pulls[0])
+            detail = "להמשיך לעבוד על טיוטה פתוחה" if pull.get("draft") else "לעבור על שינוי שמחכה למיזוג"
+            work.append(telegram_link(short_hebrew(pull["title"]) or detail, pull["url"]))
+        elif issues:
+            issue = issues[0]
+            work.append(telegram_link(short_hebrew(issue["title"]) or "לעבור על משימה פתוחה", issue["url"]))
+    return work or ["לא נמצא צעד מתועד להיום."]
 
 
 def render_brief(data, report_url, history_dir=ROOT / "data" / "history"):
     generated = datetime.fromisoformat(data["generated_at"])
     cutoff = report_cutoff(generated, history_dir)
-    repos = data["active_repos"]
-    progress = []
-    for repo in repos:
+    sections = []
+    for repo in data["active_repos"]:
         recent = [
             commit for commit in repo["commits"]
             if datetime.fromisoformat(commit["author_date"]) > cutoff
         ]
-        if recent:
-            description = repo_progress(recent)
-            progress.append(f"• {telegram_link(repo['name'], repo['html_url'])} — {escape(description.rstrip('.'))}.")
-        if len(progress) == 5:
-            break
+        progress = repo_progress(recent) if recent else "לא נמצא שינוי מאז הבריף הקודם"
+        work = open_work(repo, cutoff)
+        project = telegram_link(repo["name"], repo["html_url"])
+        sections.append("\n".join((
+            f"<b>{project}</b>",
+            f"<b>מה נעשה</b> — {escape(progress.rstrip('.'))}.",
+            f"<b>קומיט אחרון</b> — {latest_commit_line(repo)}",
+            f"<b>מה היום</b> — {work[0]}",
+            *(f"• {item}" for item in work[1:]),
+        )))
 
-    work = open_work(repos, cutoff)
+    if not sections:
+        sections.append("לא נמצאו פרויקטים פעילים באיסוף האחרון.")
     if data.get("errors"):
-        work = work[:3] + [f"• {telegram_link('לבדוק את פרטי האיסוף החלקי', report_url)}."]
+        sections.append(telegram_link("לפרטי האיסוף החלקי ב־GitHub", report_url))
 
     date = generated.astimezone(ISRAEL).strftime("%d.%m")
-    return "\n".join((
-        f"<b>בריף עבודה · {isolate_text(date)}</b>",
-        "",
-        "<b>מה נעשה</b>",
-        *(progress or ["לא נמצאו שינויים חדשים מאז העדכון הקודם."]),
-        "",
-        "<b>מה לעבודה היום</b>",
-        *(work or ["לא נמצאו כרגע משימות או בדיקות שמצריכות טיפול."]),
-        "",
-        "<b>הקומיט האחרון</b>",
-        latest_commit_line(repos),
-    ))
+    heading = f"<b>בריף עבודה · {isolate_text(date)}</b>"
+    message = heading
+    messages = []
+    for section in sections:
+        candidate = f"{message}\n\n{section}"
+        if len(visible_text(rtl_lines(candidate)).encode("utf-16-le")) > 7800:
+            messages.append(rtl_lines(message))
+            message = f"{heading} · המשך\n\n{section}"
+        else:
+            message = candidate
+    return [*messages, rtl_lines(message)]
+
+
+def visible_text(message):
+    return unescape(re.sub(r"<[^>]+>", "", message))
 
 
 def telegram_request(token, method, payload):
@@ -250,29 +282,30 @@ def main():
         repository_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
         if os.environ["BRIEF_JOB_STATUS"] == "success":
             with (ROOT / "data" / "latest.json").open(encoding="utf-8") as source:
-                message = render_brief(json.load(source), f"{repository_url}/blob/main/data/latest.md")
+                messages = render_brief(json.load(source), f"{repository_url}/blob/main/data/latest.md")
         else:
             run_url = f"{repository_url}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-            message = (
+            messages = [rtl_lines(
                 "בריף GitHub יומי · האיסוף נכשל\n\n"
                 f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"
-            )
+            )]
 
-        message = rtl_lines(message)
-        sent = telegram_request(token, "sendMessage", {
-            "chat_id": int(chat_id),
-            "text": message,
-            "parse_mode": "HTML",
-            "link_preview_options": {"is_disabled": True},
-        })
+        delivered_as_expected = True
+        for message in messages:
+            sent = telegram_request(token, "sendMessage", {
+                "chat_id": int(chat_id),
+                "text": message,
+                "parse_mode": "HTML",
+                "link_preview_options": {"is_disabled": True},
+            })
+            delivered_as_expected &= sent.get("text") == visible_text(message)
     except HTTPError as error:
         print(f"::error::Telegram returned HTTP {error.code}. Check the token and private chat setup.")
         return 1
     except (OSError, RuntimeError) as error:
         print(f"::error::Telegram request failed ({type(error).__name__}).")
         return 1
-    expected_text = unescape(re.sub(r"<[^>]+>", "", message))
-    if sent.get("text") == expected_text:
+    if delivered_as_expected:
         print("Telegram accepted the daily brief and returned the expected text.")
     else:
         print("::warning::Telegram accepted the message but changed its displayed text.")

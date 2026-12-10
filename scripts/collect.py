@@ -286,6 +286,109 @@ def collect_todos(repo_dir, default_branch, commits):
 
 # --------------------------------------------------------------- per repo
 
+PLAN_FILES = (
+    ("next-actions.md", "next-steps.md", "todo.md", "tasks.md"),
+    ("status.md", "current-status.md", "codex-handoff.md", "handoff.md"),
+    ("work-plan.md", "plan.md", "roadmap.md"),
+    ("testing.md", "readme.md"),
+)
+PLAN_HEADINGS = re.compile(
+    r"^(?:recommended\s+)?(?:next(?: actions?| steps?| work)?|what(?:'s| is) next|"
+    r"remaining work|open tasks|todo|מה הבא|הבא|השל(?:ב|בים) הבא(?:ים)?|"
+    r"פעולות הבאות|צעדים הבאים|משימות פתוחות|סדר עבודה|בידי בעל המוצר|המשך העבודה)\b",
+    re.IGNORECASE,
+)
+DONE_NOTE = re.compile(
+    r"\b(?:done|superseded|completed)\b|^\([^)]*(?:אושר|בוצע|הושלם)[^)]*\)|^[✅✔]",
+    re.IGNORECASE,
+)
+ACTION_TEXT = re.compile(
+    r"^(?:next(?: action| step| work)?\b|integrate\b|continue\b|"
+    r"לבדוק|להריץ|להשוות|להוסיף|להשלים|לתקן|לעדכן|לבנות|לאמן|למזג|למדוד|"
+    r"להגיה|לאשר|לקבל|לנסות|לפרוס|לחבר|לבחור|להחליף|להמשיך)",
+    re.IGNORECASE,
+)
+
+
+def latest_project_commit(repo_dir):
+    line = git(["log", "--all", "--date-order", "-1", "--format=%H%x1f%cI%x1f%s"],
+               cwd=repo_dir).rstrip("\n")
+    if not line:
+        return None
+    sha, committed_at, title = line.split("\x1f", 2)
+    return {"sha": sha, "committed_at": committed_at, "message": title}
+
+
+def plan_entries(markdown):
+    entries = []
+    section_level = None
+    in_fence = False
+    for line_number, line in enumerate(markdown.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith(("~~~", "\x60\x60\x60")):
+            in_fence = not in_fence
+            continue
+        if in_fence or stripped.startswith(">"):
+            continue
+
+        heading = re.match(r"^(#{1,6})\s+(.+)$", stripped)
+        if heading:
+            level = len(heading[1])
+            if section_level is not None and level <= section_level:
+                section_level = None
+            title = heading[2].lstrip("▶ ")
+            if PLAN_HEADINGS.match(title):
+                section_level = level
+            elif title.startswith("תנאי קבלה לשיעור הראשון"):
+                entries.append((3, line_number, title))
+            continue
+
+        item = re.match(r"^(?:[-*+]\s+|\d+[.)]\s+)(.+)$", stripped)
+        body = (item[1] if item else stripped).replace("**", "").replace("__", "")
+        unchecked = body.startswith("[ ]")
+        if re.match(r"^\[[xX]\]", body) or DONE_NOTE.search(body):
+            continue
+        body = re.sub(r"^\[ \]\s*", "", body)
+        explicit = re.search(r"\bNEXT ACTION\b", body, re.IGNORECASE)
+        action = ACTION_TEXT.match(body)
+        unverified = re.search(r"\b(?:booting it in|import into) wsl2\b.*\bnot yet verified\b", body, re.I)
+        if unchecked or explicit or unverified or action or (section_level is not None and item):
+            body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body).replace("\x60", "")
+            body = scrub(" ".join(body.split()))
+            if len(body) >= 12:
+                score = 0 if explicit else 1 if unchecked else 2
+                entries.append((score, line_number, body[:420]))
+    return sorted(entries)
+
+
+def collect_project_plan(repo_dir):
+    revision = git(["rev-parse", "--verify", "HEAD"], cwd=repo_dir, check=False).strip()
+    if not revision:
+        return []
+    paths = git(["ls-tree", "-r", "--name-only", revision], cwd=repo_dir).splitlines()
+    ranks = {name: rank for rank, group in enumerate(PLAN_FILES) for name in group}
+    candidates = []
+    for path in paths:
+        normalized = path.lower()
+        if "/" in normalized and not normalized.startswith("docs/"):
+            continue
+        name = normalized.rsplit("/", 1)[-1].replace("_", "-")
+        if name in ranks:
+            candidates.append((ranks[name], normalized.count("/"), path))
+    for _, _, path in sorted(candidates)[:8]:
+        if path.lower().endswith("readme.md") and "/" in path:
+            continue
+        markdown = git(["show", f"{revision}:{path}"], cwd=repo_dir, timeout=30)
+        entries = plan_entries(markdown)
+        if entries:
+            return [
+                {"text": body, "path": path, "line": line_number, "revision": revision}
+                for _, line_number, body in entries[:3]
+            ]
+    return []
+
+
+
 def collect_repo(repo, now, workdir):
     name, default = repo["name"], repo["default_branch"]
     data = {"name": name, "private": repo["private"], "default_branch": default,
@@ -306,6 +409,8 @@ def collect_repo(repo, now, workdir):
     except Exception as e:
         errors.append(f"clone: {scrub(str(e))[:400]}")
     if repo_dir:
+        section("latest_commit", lambda: latest_project_commit(repo_dir), None)
+        section("work_plan", lambda: collect_project_plan(repo_dir), [])
         section("commits", lambda: collect_commits(repo_dir, now - COMMIT_WINDOW), [])
         section("branches", lambda: collect_branches(repo_dir, default, now - ACTIVE_WINDOW), [])
         try:
@@ -316,7 +421,7 @@ def collect_repo(repo, now, workdir):
             errors.append(f"todos: {scrub(str(e))[:400]}")
         shutil.rmtree(repo_dir, ignore_errors=True)
     else:
-        data.update(commits=[], branches=[], todos=[], todos_truncated=False)
+        data.update(commits=[], latest_commit=None, work_plan=[], branches=[], todos=[], todos_truncated=False)
 
     base = f"/repos/{OWNER}/{name}"
     if repo.get("open_issues_count", 0) > 0:
