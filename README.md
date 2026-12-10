@@ -18,17 +18,23 @@ status from private repositories.
 - Reads other repos with `BRIEF_TOKEN` (read-only); writes here with the
   workflow's own `GITHUB_TOKEN`
 
-## Daily email
+## Daily Telegram brief
 
-The workflow sends a Hebrew summary after committing the day's data. If collection or
-publication fails, the email links to the failed run. The email goes to the same Gmail
-address that authenticates to Gmail SMTP.
+The workflow sends a Hebrew summary to a private chat after publishing the day's data.
+If collection or publication fails, the message links to the failed run.
 
-In **Settings → Secrets and variables → Actions**, add these repository secrets:
+1. Open [BotFather](https://t.me/BotFather), create a dedicated bot with `/newbot`,
+   and save its token as the repository's `TELEGRAM_BOT_TOKEN` secret in
+   **Settings → Secrets and variables → Actions**.
+2. Open a private chat with that bot and press **Start** or send `/start`.
+3. On `main`, run **Actions → Collect brief data → Run workflow** with
+   **Show the private Telegram chat ID after sending /start** checked. Copy
+   the ID from the **Show private Telegram chat ID** step. The setup run reads
+   recent bot updates and displays only the chat ID when exactly one private
+   chat sent `/start`.
+4. Store the ID as the `TELEGRAM_CHAT_ID` repository secret. Run the workflow
+   again with the setup option unchecked to verify delivery.
 
-- `BRIEF_GMAIL_ADDRESS` — your Gmail address.
-- `BRIEF_GMAIL_APP_PASSWORD` — a [Google App Password](https://myaccount.google.com/apppasswords) for that address. Google requires 2-Step Verification for app passwords.
-
-The workflow skips email delivery when both secrets are absent. After adding them,
-run **Actions → Collect brief data → Run workflow** on `main` and check the inbox.
-A successful email step means Gmail accepted the message.
+With both secrets absent the workflow skips Telegram delivery. Keep the bot
+token in GitHub Secrets and use a private chat because the message contains
+information from private repositories.
