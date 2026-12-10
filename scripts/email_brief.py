@@ -4,6 +4,7 @@ import json
 import os
 import smtplib
 import ssl
+from contextlib import closing
 from datetime import datetime
 from email.headerregistry import Address
 from email.message import EmailMessage
@@ -50,6 +51,31 @@ def render_brief(data, report_url):
     return f"בריף GitHub יומי · {generated:%d/%m/%Y}", "\n".join(lines)
 
 
+def connect_to_gmail(address, password):
+    context = ssl.create_default_context()
+    for port in (465, 587):
+        smtp = (
+            smtplib.SMTP_SSL(timeout=30, context=context)
+            if port == 465
+            else smtplib.SMTP(timeout=30)
+        )
+        try:
+            smtp.connect("smtp.gmail.com", port)
+            if port == 587:
+                smtp.starttls(context=context)
+            smtp.login(address, password)
+        except smtplib.SMTPAuthenticationError:
+            smtp.close()
+            raise
+        except OSError as error:
+            smtp.close()
+            print(f"::warning::Gmail connection on port {port} failed ({type(error).__name__}).")
+            if port == 587:
+                raise
+        else:
+            return smtp
+
+
 def main():
     address = os.environ.get("BRIEF_GMAIL_ADDRESS", "").strip()
     password = "".join(os.environ.get("BRIEF_GMAIL_APP_PASSWORD", "").split())
@@ -80,10 +106,7 @@ def main():
     message.set_content(body)
 
     try:
-        with smtplib.SMTP_SSL(
-            "smtp.gmail.com", 465, timeout=30, context=ssl.create_default_context()
-        ) as smtp:
-            smtp.login(address, password)
+        with closing(connect_to_gmail(address, password)) as smtp:
             smtp.send_message(message)
     except smtplib.SMTPAuthenticationError:
         print("::error::Gmail rejected SMTP authentication. Check the account and app password.")
