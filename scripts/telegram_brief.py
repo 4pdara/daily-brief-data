@@ -69,7 +69,7 @@ def repo_progress(commits):
         )
         if description and description not in descriptions:
             descriptions.append(description)
-        if len(descriptions) == 2:
+        if len(descriptions) == 3:
             break
     if descriptions:
         return ". ".join(descriptions)
@@ -83,8 +83,35 @@ def repo_progress(commits):
     return "בוצעו שינויים בפרויקט"
 
 
+def isolate_text(text):
+    # Treat external names and titles as separate bidirectional runs.
+    clean = re.sub(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", text)
+    return f"\u2068{escape(clean)}\u2069"
+
+
 def telegram_link(label, url):
-    return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+    return f'<a href="{escape(url, quote=True)}">{isolate_text(label)}</a>'
+
+
+def rtl_lines(message):
+    # Telegram HTML has no dir attribute. A right-to-left mark sets each line's direction.
+    return "\n".join(f"\u200f{line}" if line else "" for line in message.split("\n"))
+
+
+def latest_commit_line(repos):
+    candidates = ((repo, commit) for repo in repos for commit in repo["commits"])
+    latest = max(candidates, key=lambda pair: datetime.fromisoformat(pair[1]["author_date"]), default=None)
+    if latest is None:
+        return "לא נמצא קומיט באיסוף האחרון."
+
+    repo, commit = latest
+    title = " ".join(commit["message"].split("\n", 1)[0].split())
+    if len(title) > 145:
+        title = title[:144].rsplit(" ", 1)[0] + "…"
+    title = title or "לפרטי הקומיט"
+    url = f"{repo['html_url']}/commit/{commit['sha']}"
+    time = datetime.fromisoformat(commit["author_date"]).astimezone(ISRAEL).strftime("%d.%m %H:%M")
+    return f"{isolate_text(repo['name'])} · {isolate_text(time)}\n{telegram_link(title, url)}"
 
 
 def open_work(repos, cutoff):
@@ -119,7 +146,7 @@ def open_work(repos, cutoff):
         if name not in seen:
             work.append(f"• {telegram_link(name, url)} — {escape(detail)}.")
             seen.add(name)
-        if len(work) == 3:
+        if len(work) == 4:
             break
     return work
 
@@ -137,22 +164,25 @@ def render_brief(data, report_url, history_dir=ROOT / "data" / "history"):
         if recent:
             description = repo_progress(recent)
             progress.append(f"• {telegram_link(repo['name'], repo['html_url'])} — {escape(description.rstrip('.'))}.")
-        if len(progress) == 4:
+        if len(progress) == 5:
             break
 
     work = open_work(repos, cutoff)
     if data.get("errors"):
-        work = work[:2] + [f"• {telegram_link('לבדוק את פרטי האיסוף החלקי', report_url)}."]
+        work = work[:3] + [f"• {telegram_link('לבדוק את פרטי האיסוף החלקי', report_url)}."]
 
     date = generated.astimezone(ISRAEL).strftime("%d.%m")
     return "\n".join((
-        f"<b>בריף עבודה | {date}</b>",
+        f"<b>בריף עבודה · {isolate_text(date)}</b>",
         "",
         "<b>מה נעשה</b>",
         *(progress or ["לא נמצאו שינויים חדשים מאז העדכון הקודם."]),
         "",
         "<b>מה לעבודה היום</b>",
         *(work or ["לא נמצאו כרגע משימות או בדיקות שמצריכות טיפול."]),
+        "",
+        "<b>הקומיט האחרון</b>",
+        latest_commit_line(repos),
     ))
 
 
@@ -228,6 +258,7 @@ def main():
                 f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"
             )
 
+        message = rtl_lines(message)
         sent = telegram_request(token, "sendMessage", {
             "chat_id": int(chat_id),
             "text": message,
