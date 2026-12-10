@@ -9,6 +9,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+from telegram_brief import isolate_text, rtl_lines
 
 SITE = "https://4pdara.github.io/Tech-web/hebrew-news.html"
 SNAPSHOT = "https://raw.githubusercontent.com/4pdara/Tech-web/main/data/hebrew-headlines.json"
@@ -32,7 +33,8 @@ def accepted_link(s):
 def format_message(data, test=False):
     esc=html.escape
     stamp=dt.datetime.fromisoformat(data["checkedAt"]).astimezone(ZONE)
-    parts=[f"<b>חדשות בעברית | {stamp:%d.%m.%Y}</b>" + (" · הודעת ניסיון" if test else "")]
+    date = isolate_text(stamp.strftime("%d.%m.%Y"))
+    parts=[f"<b>חדשות בעברית | {date}</b>" + (" · הודעת ניסיון" if test else "")]
     count=0
     for key, label in CATEGORIES.items():
         parts.append(f"\n<b>{label}</b>")
@@ -40,8 +42,8 @@ def format_message(data, test=False):
                 isinstance(x.get("title"),str) and re.search('[א-ת]{2}',x["title"]) and accepted_link(x.get("url"))][:2]
         for x in rows:
             source=cleaned(x.get('source'),55)
-            parts.append(f'• <a href="{esc(x["url"],quote=True)}">{esc(cleaned(x["title"],185))}</a>'
-                         + (f' · {esc(source)}' if source else ''))
+            parts.append(f'• <a href="{esc(x["url"],quote=True)}">{isolate_text(cleaned(x["title"],185))}</a>'
+                         + (f' · {isolate_text(source)}' if source else ''))
             count+=1
         if not rows:
             parts.append("לא נמצאו כותרות מתאימות באוסף.")
@@ -50,7 +52,7 @@ def format_message(data, test=False):
     parts.append(f'\n<a href="{SITE}">כל הכותרות וסינון באתר</a>')
     if not count:
         raise ValueError("No eligible headlines")
-    return "\n".join(parts), count
+    return rtl_lines("\n".join(parts)), count
 
 def get_snapshot(test):
     now=dt.datetime.now(ZONE)

@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
+from telegram_brief import isolate_text, rtl_lines
 
 ZONE=ZoneInfo("Asia/Jerusalem")
 UTC=dt.timezone.utc
@@ -83,8 +84,10 @@ def models(start,end):
 def fmt(data, articles, failed, test, start, end):
     esc=html.escape
     date=end.astimezone(ZONE)
-    lines=[f"<b>מעקב מודלי AI | {date:%d.%m.%Y}</b>"+(" · הודעת ניסיון" if test else ""),
-           f"חלון בדיקה: {start.astimezone(ZONE):%d.%m %H:%M}–{date:%d.%m %H:%M}, שעון ישראל.",
+    short_date=isolate_text(date.strftime("%d.%m.%Y"))
+    range_text=isolate_text(f"{start.astimezone(ZONE):%d.%m %H:%M}–{date:%d.%m %H:%M}")
+    lines=[f"<b>מעקב מודלי {isolate_text('AI')} | {short_date}</b>"+(" · הודעת ניסיון" if test else ""),
+           f"חלון בדיקה: {range_text}, שעון ישראל.",
            "", "<b>מה אותר במקורות הרשמיים</b>"]
     seen=set();n=0
     for x in data.get('candidates',[]):
@@ -96,7 +99,7 @@ def fmt(data, articles, failed, test, start, end):
         unique=key(title)
         if unique in seen:continue
         seen.add(unique)
-        lines.append(f'• <a href="{esc(url,quote=True)}">{esc(title[:125])}</a> · {SIGNAL[kind]}')
+        lines.append(f'• <a href="{esc(url,quote=True)}">{isolate_text(title[:125])}</a> · {SIGNAL[kind]}')
         n+=1
         if n==4:break
     if n==0:lines.append("לא אותר עדכון מודל מתאים במקורות שנבדקו.")
@@ -106,7 +109,7 @@ def fmt(data, articles, failed, test, start, end):
         unique=key(title)
         if unique in seen:continue
         seen.add(unique)
-        lines.append(f'• <a href="{esc(url,quote=True)}">{esc(title[:165])}</a> · {esc(label)}')
+        lines.append(f'• <a href="{esc(url,quote=True)}">{isolate_text(title[:165])}</a> · {isolate_text(label)}')
         h+=1
         if h==4:break
     if h==0:lines.append("לא נמצאו כותרות מתאימות בפידים שנבדקו.")
@@ -114,7 +117,7 @@ def fmt(data, articles, failed, test, start, end):
         lines+=["","חלק מהמקורות לא היו זמינים; הכיסוי חלקי."]
     lines+=["","איתור אוטומטי ללא מודל AI. זו רשימת עדכונים, לא אימות מלא של שחרור או ביצועים.",
             f'<a href="{SITE}">יומן המודלים של Tech-web</a>']
-    return "\n".join(lines), n, h
+    return rtl_lines("\n".join(lines)), n, h
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else ""
     test=mode=="--test"
