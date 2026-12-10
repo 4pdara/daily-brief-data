@@ -2,10 +2,8 @@ name: Collect brief data
 
 on:
   schedule:
-    # 22:17 UTC Sat–Wed = 00:17 (winter) / 01:17 (summer) Israel time, Sun–Thu.
-    # Off the top of the hour and well before the 03:43 brief, so GitHub's
-    # scheduling delays still leave plenty of margin.
-    - cron: "17 22 * * 6,0-3"
+    # 22:17 UTC = 00:17 (winter) / 01:17 (summer) Israel time, every day.
+    - cron: "17 22 * * *"
   workflow_dispatch:
 
 # The workflow's own GITHUB_TOKEN can write only to this repo (daily-brief-data).
@@ -39,3 +37,11 @@ jobs:
           fi
           git commit -q -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
+
+      - name: Email daily brief through Gmail
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          BRIEF_GMAIL_ADDRESS: ${{ secrets.BRIEF_GMAIL_ADDRESS }}
+          BRIEF_GMAIL_APP_PASSWORD: ${{ secrets.BRIEF_GMAIL_APP_PASSWORD }}
+          BRIEF_JOB_STATUS: ${{ job.status }}
+        run: python3 scripts/email_brief.py
