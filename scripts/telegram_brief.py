@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from html import escape, unescape
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -40,7 +40,37 @@ WORK_TOPICS = (
 )
 
 
+def last_scheduled_cutoff(generated):
+    """Use run metadata only. No need to store a previous brief in Git."""
+    fallback = generated - timedelta(days=1)
+    token = os.environ.get("BRIEF_RUN_READ_TOKEN", "")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    if not token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        return fallback
+    q = urlencode({"event": "schedule", "status": "success", "branch": "main", "per_page": 10})
+    req = Request(
+        f"https://api.github.com/repos/{repository}/actions/workflows/collect.yml/runs?{q}",
+        headers={"Authorization": f"Bearer {token}", "Accept":"application/vnd.github+json"},
+    )
+    try:
+        with urlopen(req, timeout=8) as response:
+            runs = json.load(response).get("workflow_runs", [])
+        stamps = []
+        for run in runs:
+            if str(run.get("id")) == run_id or run.get("conclusion") != "success":
+                continue
+            stamp = datetime.fromisoformat(run["run_started_at"].replace("Z", "+00:00"))
+            if stamp.tzinfo is not None and generated-timedelta(hours=96)<=stamp<generated:
+                stamps.append(stamp)
+        return max(stamps, default=fallback)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return fallback
+
+
 def report_cutoff(generated, history_dir):
+    if os.environ.get("BRIEF_DATA_DIR"):
+        return last_scheduled_cutoff(generated)
     for path in sorted(history_dir.glob("????-??-??.json"), reverse=True):
         if path.stem >= generated.astimezone(ISRAEL).date().isoformat():
             continue
@@ -294,11 +324,11 @@ def main():
             return 1
 
         repository_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+        run_url = f"{repository_url}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
         if os.environ["BRIEF_JOB_STATUS"] == "success":
-            with (ROOT / "data" / "latest.json").open(encoding="utf-8") as source:
-                messages = render_brief(json.load(source), f"{repository_url}/blob/main/data/latest.md")
+            with (Path(os.environ["BRIEF_DATA_DIR"]) / "latest.json").open(encoding="utf-8") as source:
+                messages = render_brief(json.load(source), run_url)
         else:
-            run_url = f"{repository_url}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
             messages = [rtl_lines(
                 "בריף GitHub יומי · האיסוף נכשל\n\n"
                 f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"

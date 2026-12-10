@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Nightly collector for the morning brief.
 
-Reads every repository owned by BRIEF_OWNER with the read-only BRIEF_TOKEN and
-writes data/latest.json, data/latest.md and data/history/YYYY-MM-DD.json into
-this (hub) repository. Standard library only. Never writes to any other repo:
-the token is only used for GET requests and git clone/fetch.
+Reads repositories with the read-only BRIEF_TOKEN and writes one short-lived
+JSON handoff for the Telegram sender. It does not write to any repository.
 """
 import base64
 import json
@@ -31,12 +29,10 @@ HUB_REPO = os.environ.get("BRIEF_HUB_REPO", "daily-brief-data")
 API = "https://api.github.com"
 TOKEN = os.environ.get("BRIEF_TOKEN", "").strip()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-DATA_DIR = os.path.join(ROOT, "data")
-HISTORY_DIR = os.path.join(DATA_DIR, "history")
+DATA_DIR = os.environ.get("BRIEF_DATA_DIR")
 
 COMMIT_WINDOW = timedelta(hours=96)
 ACTIVE_WINDOW = timedelta(days=7)
-HISTORY_DAYS = 30
 MSG_LIMIT = 1500
 RELEASE_BODY_LIMIT = 3000
 TODO_LIMIT = 30
@@ -629,25 +625,22 @@ def render_markdown(doc):
 
 
 def write_outputs(doc, now):
-    os.makedirs(HISTORY_DIR, exist_ok=True)
-    payload = json.dumps(doc, ensure_ascii=False, indent=1) + "\n"
-    with open(os.path.join(DATA_DIR, "latest.json"), "w", encoding="utf-8") as f:
-        f.write(payload)
-    with open(os.path.join(DATA_DIR, "latest.md"), "w", encoding="utf-8") as f:
-        f.write(render_markdown(doc))
-    today = now.astimezone(LOCAL_TZ).date()
-    with open(os.path.join(HISTORY_DIR, f"{today.isoformat()}.json"), "w", encoding="utf-8") as f:
-        f.write(payload)
-    cutoff = today - timedelta(days=HISTORY_DAYS)
-    for fn in os.listdir(HISTORY_DIR):
-        m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})\.json", fn)
-        if m and date.fromisoformat(m.group(1)) < cutoff:
-            os.remove(os.path.join(HISTORY_DIR, fn))
+    if not DATA_DIR:
+        raise RuntimeError("BRIEF_DATA_DIR must point to a temporary handoff directory")
+    os.makedirs(DATA_DIR, exist_ok=True)
+    path = os.path.join(DATA_DIR, "latest.json")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
 
 
 # -------------------------------------------------------------------- main
 
 def main():
+    if not DATA_DIR:
+        print("ERROR: BRIEF_DATA_DIR is not configured.", file=sys.stderr)
+        return 1
     if not TOKEN:
         print("ERROR: BRIEF_TOKEN is empty. Save the fine-grained token as the repository "
               "secret BRIEF_TOKEN (Settings > Secrets and variables > Actions).", file=sys.stderr)

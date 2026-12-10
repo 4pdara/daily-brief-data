@@ -1,27 +1,18 @@
 # daily-brief-data
 
-Private data hub for the morning brief.
+Private automation repository for the Telegram briefs. Keep this repository private.
 
-A nightly GitHub Action in this repo reads **all repositories owned by 4pdara**
-(public and private, including repos created later) using a read-only
-fine-grained token (`BRIEF_TOKEN`), and commits the collected data here:
-repo list, recent commits on all branches, active branches, open issues and PRs,
-recent Actions runs, recent releases, and TODO/FIXME notes in changed files.
-
-The scheduled morning-brief task has only this repo attached and reads the data
-from it, so new repos are covered automatically with nothing to attach by hand.
-
-**This repo must stay private.** It contains commit messages, issues and build
-status from private repositories.
-
-- Schedule: 08:00 every day in `Asia/Jerusalem`, plus manual `workflow_dispatch`
-- Reads other repos with `BRIEF_TOKEN` (read-only); writes here with the
-  workflow's own `GITHUB_TOKEN`
+The 08:00 Israel-time workflow reads repositories owned by 4pdara with the
+read-only `BRIEF_TOKEN`. It stores a temporary JSON file on the runner just
+long enough to format and send the Hebrew work brief to the private Telegram
+bot. It does not commit, push, cache, or upload a backup of the report. GitHub
+keeps its normal run status and logs. Old tracked reports are historical; their
+Git history was not changed. The news and model-watch workflows are separate.
 
 ## Daily Telegram brief
 
-The workflow sends a Hebrew summary to a private chat after publishing the day's data.
-If collection or publication fails, the message links to the failed run.
+The workflow sends a Hebrew summary to the private chat after collecting the
+day's data. If collection fails, the message links to the workflow run.
 
 1. Open [BotFather](https://t.me/BotFather), create a dedicated bot with `/newbot`,
    and save its token as the repository's `TELEGRAM_BOT_TOKEN` secret in

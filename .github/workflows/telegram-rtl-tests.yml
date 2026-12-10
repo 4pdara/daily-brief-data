@@ -1,9 +1,10 @@
-name: Test Telegram RTL formatting
+name: Test Telegram brief delivery
 on:
   push:
     paths:
       - '.github/workflows/telegram-rtl-tests.yml'
-      - 'scripts/test_telegram_rtl.py'
+      - '.github/workflows/collect.yml'
+      - 'scripts/collect.py'
       - 'scripts/*telegram*.py'
 permissions:
   contents: read
@@ -14,5 +15,5 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify all three message templates offline
-        run: python3 -m unittest discover -s scripts -p test_telegram_rtl.py -v
+      - name: Verify formatting and temporary storage offline
+        run: python3 -m unittest discover -s scripts -p 'test_telegram*.py' -v

@@ -11,9 +11,10 @@ on:
         type: boolean
         default: false
 
-# The workflow's own GITHUB_TOKEN can write only to this repo (daily-brief-data).
+# No commit, push, cache, or artifact. The token reads prior run metadata only.
 permissions:
-  contents: write
+  contents: read
+  actions: read
 
 concurrency:
   group: collect
@@ -26,23 +27,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Prepare temporary data handoff
+        run: |
+          handoff="$(mktemp -d "$RUNNER_TEMP/brief-handoff.XXXXXXXX")"
+          printf 'BRIEF_DATA_DIR=%s\n' "$handoff" >> "$GITHUB_ENV"
 
       - name: Collect data from all repos (read-only token)
         env:
           BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
         run: python3 scripts/collect.py
-
-      - name: Commit and push if changed
-        run: |
-          git config user.name "daily-brief-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -q -m "data: collect $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
 
       - name: Send daily brief to Telegram
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
@@ -50,7 +46,16 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BRIEF_JOB_STATUS: ${{ job.status }}
+          BRIEF_RUN_READ_TOKEN: ${{ github.token }}
         run: python3 scripts/telegram_brief.py
+
+      - name: Remove temporary brief data
+        if: ${{ always() && env.BRIEF_DATA_DIR != '' }}
+        run: |
+          if [[ "$BRIEF_DATA_DIR" == "$RUNNER_TEMP"/brief-handoff.* ]]; then
+            rm -f -- "$BRIEF_DATA_DIR/latest.json"
+            rmdir -- "$BRIEF_DATA_DIR"
+          fi
 
   telegram_setup:
     if: ${{ github.ref == 'refs/heads/main' && inputs.telegram_setup }}
