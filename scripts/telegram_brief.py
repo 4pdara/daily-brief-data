@@ -5,7 +5,8 @@ import json
 import os
 import re
 from hashlib import sha256
-from datetime import datetime
+from datetime import datetime, timedelta
+from html import escape
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -18,45 +19,140 @@ ISRAEL = ZoneInfo("Asia/Jerusalem")
 APPROVED_CHAT_FINGERPRINT = "322f81c2dc6a7be5f11540e6cde47a49fd28d88afcce7d198f1f6e1c27cf0ae1"
 
 
-def render_brief(data, report_url):
-    generated = datetime.fromisoformat(data["generated_at"]).astimezone(ISRAEL)
-    stats = data["stats"]
-    lines = [
-        f"עודכן ב־{generated:%d/%m/%Y %H:%M} שעון ישראל",
-        f"{stats['repos_total']} ריפוזיטוריז בסך הכול · "
-        f"{stats['repos_active']} פעילים בשבוע האחרון",
+# Each rule turns a recurring change description into a short Hebrew update.
+WORK_TOPICS = (
+    (r"(publish|digest|edition).*(ai model|news|digest|reporting window)|ai model.*news", "פורסמו עדכוני חדשות ומודלים"),
+    (r"scan marks|hide the writing", "שופרו סימוני הסריקה כדי להשאיר את הכתב קריא"),
+    (r"doubtful.word|proofreading|berel suggestions|doubt marks", "שופרו הצעות התיקון למילים לא ודאיות"),
+    (r"placement:|fix.placement|columns:|find (the gap|columns)", "שופר השיוך של הטקסט לשורות ולטורים הנכונים"),
+    (r"gpu frame|gpu path|gpu crash|gpu selected|shader", "נבדקו ביצועי התצוגה בכרטיס המסך"),
+    (r"media milestone|nuplayer|audiotrack|surfaceview", "התקדמה עבודת הניגון של אודיו ווידאו"),
+    (r"book cards|book screen|page table with thumbnails", "עודכן מסך הספרים והעמודים"),
+    (r"editor:|more actions|bulk.approve|approve.the.page", "שופרו פעולות העריכה ואישור העמודים"),
+    (r"back/forward|mobile navigation|bottom navigation", "שופר הניווט באתר"),
+    (r"accessib", "שופרה הנגישות"),
+    (r"guide voice|guided conversation|speech:|text.to.speech", "התקדמה עבודת ההדרכה הקולית"),
+    (r"security|permission|authentication|access control", "התקדמה עבודת האבטחה וההרשאות"),
+    (r"deploy|release|publish", "התקדמה הכנת עדכון לפרסום"),
+    (r"test|verif|validation", "עודכנו בדיקות"),
+    (r"fix|correct|resolve|prevent", "בוצעו תיקונים"),
+)
+
+
+def report_cutoff(generated, history_dir):
+    for path in sorted(history_dir.glob("????-??-??.json"), reverse=True):
+        if path.stem >= generated.date().isoformat():
+            continue
+        with path.open(encoding="utf-8") as previous:
+            return datetime.fromisoformat(json.load(previous)["generated_at"])
+    return generated - timedelta(days=1)
+
+
+def short_hebrew(text, limit=105):
+    text = " ".join(text.split())
+    if not re.search(r"[א-ת]", text):
+        return ""
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def repo_progress(commits):
+    descriptions = []
+    for commit in commits:
+        if commit.get("is_merge"):
+            continue
+        title = commit["message"].split("\n", 1)[0]
+        description = next(
+            (description for pattern, description in WORK_TOPICS if re.search(pattern, title, re.I)),
+            short_hebrew(title),
+        )
+        if description and description not in descriptions:
+            descriptions.append(description)
+        if len(descriptions) == 2:
+            break
+    if descriptions:
+        return ". ".join(descriptions)
+    return "עודכנו התכנון והתיעוד" if all(
+        commit["files"] and all(
+            file["path"].lower().startswith("docs/") or file["path"].lower().endswith(".md")
+            for file in commit["files"]
+        )
+        for commit in commits
+    ) else "בוצעה עבודה נוספת בפרויקט"
+
+
+def telegram_link(label, url):
+    return f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+
+
+def open_work(repos, cutoff):
+    candidates = []
+    for repo in repos:
+        completed = set()
+        for run in sorted(repo.get("actions_runs", []), key=lambda item: item["created_at"], reverse=True):
+            key = (run["workflow"], run["branch"])
+            if key in completed or run["conclusion"] not in ("success", "failure", "timed_out"):
+                continue
+            completed.add(key)
+            if run["conclusion"] != "success" and datetime.fromisoformat(run["created_at"]) > cutoff:
+                detail = "לברר למה הבדיקה האוטומטית נכשלה"
+                if "windows" in (run["workflow"] or "").lower():
+                    detail = "לברר למה הבדיקה ב־Windows נכשלה"
+                candidates.append((0, repo["name"], detail, run["url"]))
+        for item in repo.get("open_pull_requests", []):
+            title = short_hebrew(item["title"])
+            draft = item.get("draft")
+            detail = "להמשיך לעבוד על טיוטה פתוחה" if draft else "לעבור על שינוי שמחכה למיזוג"
+            if title:
+                detail = f"{detail} — {title}"
+            candidates.append((2 if draft else 1, repo["name"], detail, item["url"]))
+        for item in repo.get("open_issues", []):
+            title = short_hebrew(item["title"])
+            detail = f"לטפל בנושא פתוח — {title}" if title else "לעבור על משימה פתוחה"
+            candidates.append((3, repo["name"], detail, item["url"]))
+
+    work = []
+    seen = set()
+    for _, name, detail, url in sorted(candidates, key=lambda row: row[0]):
+        if name not in seen:
+            work.append(f"• {telegram_link(name, url)} — {escape(detail)}.")
+            seen.add(name)
+        if len(work) == 3:
+            break
+    return work
+
+
+def render_brief(data, report_url, history_dir=ROOT / "data" / "history"):
+    generated = datetime.fromisoformat(data["generated_at"])
+    cutoff = report_cutoff(generated, history_dir)
+    repos = data["active_repos"]
+    progress = []
+    for repo in repos:
+        recent = [
+            commit for commit in repo["commits"]
+            if datetime.fromisoformat(commit["author_date"]) > cutoff
+        ]
+        if recent:
+            description = repo_progress(recent)
+            progress.append(f"• {telegram_link(repo['name'], repo['html_url'])} — {escape(description.rstrip('.'))}.")
+        if len(progress) == 4:
+            break
+
+    work = open_work(repos, cutoff)
+    if data.get("errors"):
+        work = work[:2] + [f"• {telegram_link('לבדוק את פרטי האיסוף החלקי', report_url)}."]
+
+    date = generated.astimezone(ISRAEL).strftime("%d.%m")
+    return "\n".join((
+        f"<b>בריף יומי | {date}</b>",
         "",
-        "פעילות אחרונה לפי ריפוזיטורי",
-    ]
-
-    for repo in data["active_repos"][:5]:
-        commits = repo["commits"]
-        lines.extend((
-            "",
-            f"{repo['name']} · {len(commits)} קומיטים שנאספו בחלון של 96 שעות",
-            f"{len(repo['open_pull_requests'])} בקשות מיזוג פתוחות · "
-            f"{len(repo['open_issues'])} Issues פתוחים",
-            repo["html_url"],
-        ))
-        for commit in sorted(commits, key=lambda item: item["author_date"], reverse=True)[:3]:
-            title, *_ = commit["message"].split("\n", 1)
-            lines.append(f"- {title[:110]} ({commit['short_sha']})")
-
-    if not data["active_repos"]:
-        lines.append("לא נמצאה פעילות בשבוע האחרון.")
-
-    if data["errors"]:
-        lines.extend(("", "האיסוף היה חלקי. זוהו שגיאות בריפוזיטוריז הבאים"))
-        lines.extend(f"- {error['repo']}" for error in data["errors"])
-
-    heading = f"בריף GitHub יומי · {generated:%d/%m/%Y}"
-    footer = f"\n\nהדוח המלא ב־GitHub\n{report_url}"
-    message = "\n".join((heading, "", *lines))
-    if len((message + footer).encode("utf-16-le")) > 8000:
-        message = message.encode("utf-16-le")[: 7998 - len(footer.encode("utf-16-le"))].decode(
-            "utf-16-le", errors="ignore"
-        ).rstrip() + "…"
-    return message + footer
+        "<b>מה נעשה</b>",
+        *(progress or ["לא נמצאו שינויים חדשים מאז העדכון הקודם."]),
+        "",
+        "<b>מה לעבודה היום</b>",
+        *(work or ["לא נמצאו כרגע משימות או בדיקות שמצריכות טיפול."]),
+        "",
+        telegram_link("לכל הפרטים ב־GitHub", report_url),
+    ))
 
 
 def telegram_request(token, method, payload):
@@ -128,12 +224,13 @@ def main():
             run_url = f"{repository_url}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
             message = (
                 "בריף GitHub יומי · האיסוף נכשל\n\n"
-                f"הנתונים של הריצה הזו לא פורסמו. פרטי הריצה ב־GitHub\n{run_url}"
+                f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"
             )
 
         telegram_request(token, "sendMessage", {
             "chat_id": int(chat_id),
             "text": message,
+            "parse_mode": "HTML",
             "link_preview_options": {"is_disabled": True},
         })
     except HTTPError as error:
