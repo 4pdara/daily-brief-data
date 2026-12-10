@@ -6,7 +6,7 @@ import os
 import re
 from hashlib import sha256
 from datetime import datetime, timedelta
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -34,8 +34,8 @@ WORK_TOPICS = (
     (r"guide voice|guided conversation|speech:|text.to.speech", "התקדמה עבודת ההדרכה הקולית"),
     (r"security|permission|authentication|access control", "התקדמה עבודת האבטחה וההרשאות"),
     (r"deploy|release|publish", "התקדמה הכנת עדכון לפרסום"),
-    (r"test|verif|validation", "עודכנו בדיקות"),
-    (r"fix|correct|resolve|prevent", "בוצעו תיקונים"),
+    (r"\b(?:tests?|testing|verify|verified|verification|validation)\b", "עודכנו בדיקות"),
+    (r"\b(?:fix(?:ed|es|ing)?|correct(?:ed|s|ing)?|resolve(?:d|s)?|prevent(?:ed|s|ing)?)\b", "בוצעו תיקונים"),
 )
 
 
@@ -50,7 +50,9 @@ def report_cutoff(generated, history_dir):
 
 def short_hebrew(text, limit=105):
     text = " ".join(text.split())
-    if not re.search(r"[א-ת]", text):
+    words = re.findall(r"[^\W\d_]+", text)
+    hebrew_words = sum(bool(re.fullmatch(r"[א-ת]+", word)) for word in words)
+    if not hebrew_words or hebrew_words * 2 <= len(words):
         return ""
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
@@ -63,7 +65,7 @@ def repo_progress(commits):
         title = commit["message"].split("\n", 1)[0]
         description = next(
             (description for pattern, description in WORK_TOPICS if re.search(pattern, title, re.I)),
-            short_hebrew(title),
+            None,
         )
         if description and description not in descriptions:
             descriptions.append(description)
@@ -71,13 +73,14 @@ def repo_progress(commits):
             break
     if descriptions:
         return ". ".join(descriptions)
-    return "עודכנו התכנון והתיעוד" if all(
-        commit["files"] and all(
-            file["path"].lower().startswith("docs/") or file["path"].lower().endswith(".md")
-            for file in commit["files"]
-        )
-        for commit in commits
-    ) else "בוצעה עבודה נוספת בפרויקט"
+    paths = [file["path"].lower() for commit in commits for file in commit["files"]]
+    if paths and all(path.startswith("docs/") or path.endswith(".md") for path in paths):
+        return "עודכנו מסמכי הפרויקט"
+    if any(path.startswith(("app/", "web/")) or path.endswith(".html") for path in paths):
+        return "עודכנו חלקים באתר או בממשק"
+    if any(re.search(r"(?:^|/)tests?(?:/|_)|\.(?:test|spec)\.", path) for path in paths):
+        return "עודכנו בדיקות בפרויקט"
+    return "בוצעו שינויים בפרויקט"
 
 
 def telegram_link(label, url):
@@ -143,15 +146,13 @@ def render_brief(data, report_url, history_dir=ROOT / "data" / "history"):
 
     date = generated.astimezone(ISRAEL).strftime("%d.%m")
     return "\n".join((
-        f"<b>בריף יומי | {date}</b>",
+        f"<b>בריף עבודה | {date}</b>",
         "",
         "<b>מה נעשה</b>",
         *(progress or ["לא נמצאו שינויים חדשים מאז העדכון הקודם."]),
         "",
         "<b>מה לעבודה היום</b>",
         *(work or ["לא נמצאו כרגע משימות או בדיקות שמצריכות טיפול."]),
-        "",
-        telegram_link("לכל הפרטים ב־GitHub", report_url),
     ))
 
 
@@ -227,7 +228,7 @@ def main():
                 f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"
             )
 
-        telegram_request(token, "sendMessage", {
+        sent = telegram_request(token, "sendMessage", {
             "chat_id": int(chat_id),
             "text": message,
             "parse_mode": "HTML",
@@ -239,7 +240,11 @@ def main():
     except (OSError, RuntimeError) as error:
         print(f"::error::Telegram request failed ({type(error).__name__}).")
         return 1
-    print("Telegram accepted the daily brief.")
+    expected_text = unescape(re.sub(r"<[^>]+>", "", message))
+    if sent.get("text") == expected_text:
+        print("Telegram accepted the daily brief and returned the expected text.")
+    else:
+        print("::warning::Telegram accepted the message but changed its displayed text.")
     return 0
 
 
