@@ -110,7 +110,16 @@ def latest_commit_line(repo):
     title = " ".join(commit["message"].split("\n", 1)[0].split()) or "לפרטי הקומיט"
     if len(title) > 240:
         title = title[:239].rsplit(" ", 1)[0] + "…"
-    return telegram_link(title, f"{repo['html_url']}/commit/{commit['sha']}")
+    link = telegram_link(title, f"{repo['html_url']}/commit/{commit['sha']}")
+    timestamp = commit.get("committed_at") or commit.get("author_date")
+    return f"{link} · {display_date(timestamp)}" if timestamp else link
+
+
+def display_date(timestamp):
+    value = datetime.fromisoformat(timestamp)
+    if value.tzinfo:
+        value = value.astimezone(ISRAEL)
+    return isolate_text(value.strftime("%d.%m.%Y"))
 
 
 def plan_description(text):
@@ -136,9 +145,12 @@ def documented_work(repo):
             continue
         url = f"{repo['html_url']}/blob/{note['revision']}/{quote(note['path'])}#L{note['line']}"
         description = plan_description(text)
+        source = telegram_link("מקור", url)
+        if note.get("source_date"):
+            source += f" · {display_date(note['source_date'])}"
         if description:
-            return f"{isolate_text(description)} · {telegram_link('מקור', url)}"
-        fallback = fallback or telegram_link("לעיין בצעד הבא במסמך העבודה", url)
+            return f"{isolate_text(description)} · {source}"
+        fallback = fallback or f"לעיין בצעד הבא במסמך העבודה · {source}"
     return fallback
 
 
@@ -159,7 +171,7 @@ def open_work(repo, cutoff):
             detail = "לברר למה הבדיקה האוטומטית נכשלה"
             if "windows" in (run["workflow"] or "").lower():
                 detail = "לברר למה הבדיקה ב־Windows נכשלה"
-            work.append(telegram_link(detail, run["url"]))
+            work.append(f"{telegram_link(detail, run['url'])} · {display_date(run['created_at'])}")
             break
 
     if not work:
@@ -168,11 +180,13 @@ def open_work(repo, cutoff):
         if pulls:
             pull = next((item for item in pulls if not item.get("draft")), pulls[0])
             detail = "להמשיך לעבוד על טיוטה פתוחה" if pull.get("draft") else "לעבור על שינוי שמחכה למיזוג"
-            work.append(telegram_link(short_hebrew(pull["title"]) or detail, pull["url"]))
+            link = telegram_link(short_hebrew(pull["title"]) or detail, pull["url"])
+            work.append(f"{link} · {display_date(pull['updated_at'])}" if pull.get("updated_at") else link)
         elif issues:
             issue = issues[0]
-            work.append(telegram_link(short_hebrew(issue["title"]) or "לעבור על משימה פתוחה", issue["url"]))
-    return work or ["לא נמצא צעד מתועד להיום."]
+            link = telegram_link(short_hebrew(issue["title"]) or "לעבור על משימה פתוחה", issue["url"])
+            work.append(f"{link} · {display_date(issue['updated_at'])}" if issue.get("updated_at") else link)
+    return work or ["לא נמצא צעד עדכני מתועד."]
 
 
 def render_brief(data, report_url, history_dir=ROOT / "data" / "history"):

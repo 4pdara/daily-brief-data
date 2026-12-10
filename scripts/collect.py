@@ -293,11 +293,19 @@ PLAN_FILES = (
     ("testing.md", "readme.md"),
 )
 PLAN_HEADINGS = re.compile(
-    r"^(?:recommended\s+)?(?:next(?: actions?| steps?| work)?|what(?:'s| is) next|"
-    r"remaining work|open tasks|todo|מה הבא|הבא|השל(?:ב|בים) הבא(?:ים)?|"
-    r"פעולות הבאות|צעדים הבאים|משימות פתוחות|סדר עבודה|בידי בעל המוצר|המשך העבודה)\b",
+    r"(?:^|[—–]\s+)(?:recommended\s+)?(?:"
+    r"next(?:\s+(?:actions?|steps?|work)\b|\s*[:—–-]|\s*$)|what(?:'s| is) next\b|"
+    r"continue to\b|(?:remaining work|open tasks|todo|מה הבא|הבא|השל(?:ב|בים) הבא(?:ים)?|"
+    r"פעולות הבאות|צעדים הבאים|משימות פתוחות|סדר עבודה|בידי בעל המוצר|המשך העבודה)\b)",
+
     re.IGNORECASE,
 )
+HISTORICAL_HEADING = re.compile(
+    r"\b(?:history|historical|archive[ds]?|superseded|retrospective|previous (?:releases?|plans?))\b|"
+    r"(?:היסטורי(?:ה|ת)?|ארכיון|הוחלף|לא עדכני|סיכום עבר)",
+    re.IGNORECASE,
+)
+DATE_IN_PLAN = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})\b")
 DONE_NOTE = re.compile(
     r"\b(?:done|superseded|completed)\b|^\([^)]*(?:אושר|בוצע|הושלם)[^)]*\)|^[✅✔]",
     re.IGNORECASE,
@@ -319,49 +327,85 @@ def latest_project_commit(repo_dir):
     return {"sha": sha, "committed_at": committed_at, "message": title}
 
 
-def plan_entries(markdown):
+def plan_date(text):
+    for match in DATE_IN_PLAN.finditer(text):
+        value = match[0]
+        try:
+            if "-" in value:
+                return date.fromisoformat(value)
+            day, month, year = map(int, re.split(r"[./]", value))
+            return date(year, month, day)
+        except ValueError:
+            continue
+    return None
+
+
+def plan_entries(markdown, today):
     entries = []
-    section_level = None
+    headings = []
     in_fence = False
+    document_date = None
     for line_number, line in enumerate(markdown.splitlines(), 1):
         stripped = line.strip()
         if stripped.startswith(("~~~", "\x60\x60\x60")):
             in_fence = not in_fence
             continue
-        if in_fence or stripped.startswith(">"):
+        if in_fence:
+            continue
+        if line_number <= 16 and re.match(
+            r"^(?:last updated|עדכון אחרון|עודכן לאחרונה)\b",
+            stripped.lstrip(">#* "), re.I,
+        ):
+            document_date = document_date or plan_date(stripped)
+            continue
+        if stripped.startswith(">"):
             continue
 
         heading = re.match(r"^(#{1,6})\s+(.+)$", stripped)
         if heading:
             level = len(heading[1])
-            if section_level is not None and level <= section_level:
-                section_level = None
+            while headings and headings[-1][0] >= level:
+                headings.pop()
+            parent = headings[-1] if headings else (0, None, False, False)
+            _, inherited_date, inherited_active, inherited_history = parent
             title = heading[2].lstrip("▶ ")
-            if PLAN_HEADINGS.match(title):
-                section_level = level
-            elif title.startswith("תנאי קבלה לשיעור הראשון"):
-                entries.append((3, line_number, title))
+            headings.append((
+                level,
+                plan_date(title) or inherited_date,
+                inherited_active or bool(PLAN_HEADINGS.search(title)),
+                inherited_history or bool(HISTORICAL_HEADING.search(title)),
+            ))
             continue
 
+        if not headings:
+            continue
+        _, section_date, is_next, is_history = headings[-1]
+        if not is_next or is_history or (section_date and section_date > today):
+            continue
         item = re.match(r"^(?:[-*+]\s+|\d+[.)]\s+)(.+)$", stripped)
         body = (item[1] if item else stripped).replace("**", "").replace("__", "")
-        unchecked = body.startswith("[ ]")
         if re.match(r"^\[[xX]\]", body) or DONE_NOTE.search(body):
             continue
         body = re.sub(r"^\[ \]\s*", "", body)
         explicit = re.search(r"\bNEXT ACTION\b", body, re.IGNORECASE)
-        action = ACTION_TEXT.match(body)
-        unverified = re.search(r"\b(?:booting it in|import into) wsl2\b.*\bnot yet verified\b", body, re.I)
-        if unchecked or explicit or unverified or action or (section_level is not None and item):
-            body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body).replace("\x60", "")
-            body = scrub(" ".join(body.split()))
-            if len(body) >= 12:
-                score = 0 if explicit else 1 if unchecked else 2
-                entries.append((score, line_number, body[:420]))
-    return sorted(entries)
+        if not (item or explicit or ACTION_TEXT.match(body)):
+            continue
+        body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body).replace("\x60", "")
+        body = scrub(" ".join(body.split()))
+        if len(body) >= 12:
+            entries.append((section_date, 0 if explicit else 1, line_number, body[:420]))
+
+    newest = max((section_date for section_date, *_ in entries if section_date), default=None)
+    return [
+        (line_number, body, section_date or document_date)
+        for section_date, _, line_number, body in sorted(entries, key=lambda item: item[1:3])
+        if newest is None or section_date == newest
+    ]
 
 
-def collect_project_plan(repo_dir):
+def collect_project_plan(repo_dir, now):
+    today = now.astimezone(LOCAL_TZ).date()
+    cutoff = today - ACTIVE_WINDOW
     revision = git(["rev-parse", "--verify", "HEAD"], cwd=repo_dir, check=False).strip()
     if not revision:
         return []
@@ -379,12 +423,27 @@ def collect_project_plan(repo_dir):
         if path.lower().endswith("readme.md") and "/" in path:
             continue
         markdown = git(["show", f"{revision}:{path}"], cwd=repo_dir, timeout=30)
-        entries = plan_entries(markdown)
-        if entries:
-            return [
-                {"text": body, "path": path, "line": line_number, "revision": revision}
-                for _, line_number, body in entries[:3]
-            ]
+        entries = plan_entries(markdown, today)
+        if not entries:
+            continue
+        file_date = None
+        if any(source_date is None for _, _, source_date in entries):
+            git_date = git(["log", "-1", "--format=%cI", revision, "--", path], cwd=repo_dir).strip()
+            file_timestamp = iso_to_dt(git_date)
+            if file_timestamp:
+                file_date = file_timestamp.astimezone(LOCAL_TZ).date()
+        notes = []
+        for line_number, body, section_date in entries:
+            source_date = section_date or file_date
+            if source_date and cutoff <= source_date <= today:
+                notes.append({
+                    "text": body, "path": path, "line": line_number, "revision": revision,
+                    "source_date": source_date.isoformat(),
+                })
+            if len(notes) == 3:
+                break
+        if notes:
+            return notes
     return []
 
 
@@ -410,7 +469,7 @@ def collect_repo(repo, now, workdir):
         errors.append(f"clone: {scrub(str(e))[:400]}")
     if repo_dir:
         section("latest_commit", lambda: latest_project_commit(repo_dir), None)
-        section("work_plan", lambda: collect_project_plan(repo_dir), [])
+        section("work_plan", lambda: collect_project_plan(repo_dir, now), [])
         section("commits", lambda: collect_commits(repo_dir, now - COMMIT_WINDOW), [])
         section("branches", lambda: collect_branches(repo_dir, default, now - ACTIVE_WINDOW), [])
         try:
