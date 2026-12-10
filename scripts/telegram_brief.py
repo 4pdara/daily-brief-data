@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+from hashlib import sha256
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError
@@ -13,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 ISRAEL = ZoneInfo("Asia/Jerusalem")
+# Fingerprint of the private chat verified through the bot setup run.
+APPROVED_CHAT_FINGERPRINT = "322f81c2dc6a7be5f11540e6cde47a49fd28d88afcce7d198f1f6e1c27cf0ae1"
 
 
 def render_brief(data, report_url):
@@ -106,6 +109,15 @@ def main():
 
         if not re.fullmatch(r"[1-9][0-9]*", chat_id):
             print("::error::Set TELEGRAM_CHAT_ID to the numeric ID of your private chat.")
+            return 1
+
+        if sha256(chat_id.encode("ascii")).hexdigest() != APPROVED_CHAT_FINGERPRINT:
+            print("::error::The configured destination does not match the approved private chat.")
+            return 1
+
+        chat = telegram_request(token, "getChat", {"chat_id": int(chat_id)})
+        if chat.get("type") != "private" or chat.get("id") != int(chat_id):
+            print("::error::Telegram did not verify the approved destination as a private chat.")
             return 1
 
         repository_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
