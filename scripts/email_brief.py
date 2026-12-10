@@ -54,21 +54,20 @@ def render_brief(data, report_url):
 def connect_to_gmail(address, password):
     context = ssl.create_default_context()
     for port in (465, 587):
-        smtp = (
-            smtplib.SMTP_SSL(timeout=30, context=context)
-            if port == 465
-            else smtplib.SMTP(timeout=30)
-        )
+        smtp = None
         try:
-            smtp.connect("smtp.gmail.com", port)
-            if port == 587:
+            if port == 465:
+                smtp = smtplib.SMTP_SSL("smtp.gmail.com", port, timeout=30, context=context)
+            else:
+                smtp = smtplib.SMTP("smtp.gmail.com", port, timeout=30)
                 smtp.starttls(context=context)
             smtp.login(address, password)
         except smtplib.SMTPAuthenticationError:
             smtp.close()
             raise
         except OSError as error:
-            smtp.close()
+            if smtp is not None:
+                smtp.close()
             print(f"::warning::Gmail connection on port {port} failed ({type(error).__name__}).")
             if port == 587:
                 raise
