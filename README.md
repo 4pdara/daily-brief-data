@@ -2,7 +2,7 @@
 
 Private automation repository for the Telegram briefs. Keep this repository private.
 
-The 08:07 Israel-time workflow reads repositories owned by 4pdara with the
+The workflow runs Sunday through Thursday at 08:07 Israel time and reads repositories owned by 4pdara with the
 read-only `BRIEF_TOKEN`. It stores a temporary JSON file on the runner just
 long enough to format and send the Hebrew work brief to the private Telegram
 bot. It does not commit, push, cache, or upload a backup of the report. GitHub
