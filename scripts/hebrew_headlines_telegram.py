@@ -11,8 +11,8 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 from telegram_brief import isolate_text, rtl_lines
 
-SITE = "https://4pdara.github.io/Tech-web/hebrew-news.html"
-SNAPSHOT = "https://raw.githubusercontent.com/4pdara/Tech-web/main/data/hebrew-headlines.json"
+SITE = "https://tech-web-pied.vercel.app/hebrew-news.html"
+SNAPSHOT = "https://tech-web-pied.vercel.app/data/hebrew-headlines.json"
 ZONE = ZoneInfo("Asia/Jerusalem")
 CATEGORIES = {"economy": "כלכלה", "science": "מדע", "technology": "טכנולוגיה", "consumer": "צרכנות"}
 ROOTS = ('ynet.co.il','hayadan.org.il','news.google.com')

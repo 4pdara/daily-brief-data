@@ -19,7 +19,7 @@ from telegram_brief import isolate_text, rtl_lines
 ZONE=ZoneInfo("Asia/Jerusalem")
 UTC=dt.timezone.utc
 PILOT=Path(__file__).with_name("model_watch.py")
-SITE="https://4pdara.github.io/Tech-web/"
+SITE="https://tech-web-pied.vercel.app/"
 FEEDS=(
     ("NewsAI","https://newsai.co.il/feed/"),
     ("nVision AI","https://nvision.me/rss.xml"),
