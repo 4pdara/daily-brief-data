@@ -1,3 +1,4 @@
+# Pushes to this workflow send one labeled test; scheduled runs send the regular model digest.
 name: Send model watch to Telegram (no AI)
 on:
   schedule:

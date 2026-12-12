@@ -1,3 +1,4 @@
+# Pushes to this workflow send a labeled test; scheduled runs require fresh same-day data.
 name: Send Tech-web Hebrew headlines to Telegram
 on:
   schedule:
