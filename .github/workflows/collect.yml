@@ -8,8 +8,6 @@ on:
       timezone: "Asia/Jerusalem"
     - cron: "17 9 * * 0-4"
       timezone: "Asia/Jerusalem"
-    # One-time end-to-end delivery check; the year is guarded in the job.
-    - cron: "29 13 13 12 *"
   workflow_dispatch:
     inputs:
       telegram_setup:
@@ -32,8 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      BRIEF_ONCE_CRON: "29 13 13 12 *" # ONE_SHOT_CRON
-      BRIEF_ONCE_AT: "2026-12-13T13:29:00Z" # ONE_SHOT_AT
+      BRIEF_ONCE_CRON: "" # ONE_SHOT_CRON
+      BRIEF_ONCE_AT: "" # ONE_SHOT_AT
     steps:
       - uses: actions/checkout@v5
         with:
