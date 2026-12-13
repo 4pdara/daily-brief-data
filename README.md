@@ -2,7 +2,15 @@
 
 Private automation repository for the Telegram briefs. Keep this repository private.
 
-The primary GitHub Actions schedule is Sunday through Thursday at 08:07 Israel time, with fallback attempts at 08:37 and 09:17. GitHub may delay or skip any of these triggers. The workflow reads repositories owned by 4pdara with the
+The primary GitHub Actions schedule is Sunday through Thursday at 08:07 Israel time, with fallback attempts at 08:37 and 09:17. GitHub may delay or skip any of these triggers. In December 2026 GitHub started these
+schedules about 16 hours late or not at all, so a Vercel cron in the Tech-web
+project (`api/cron-briefs.js`) dispatches the workflows every morning at 08:00
+Israel time: the Tech-web headline collector, the work brief (Sunday through
+Thursday), the Hebrew headlines and the model watch. It needs the Vercel
+environment variable `GITHUB_DISPATCH_TOKEN`, a fine-grained token limited to
+Tech-web and daily-brief-data with **Actions: Read and write** only. The news
+and model digests send at most once per brief day (08:00 to 08:00 Israel time),
+so a late GitHub schedule after the morning dispatch sends nothing. The workflow reads repositories owned by 4pdara with the
 read-only `BRIEF_TOKEN`. It stores a temporary JSON file on the runner just
 long enough to format and send the Hebrew work brief to the private Telegram
 bot. It does not commit, push, cache, or upload a backup of the report. GitHub

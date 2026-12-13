@@ -1,4 +1,6 @@
-# Pushes to this workflow send a labeled test; scheduled runs require fresh same-day data.
+# Pushes to this workflow send a labeled test. Scheduled and dispatched runs send the
+# regular digest once per brief day (08:00 to 08:00 Israel time). GitHub's schedule
+# here fires hours late or not at all, so an external cron also dispatches this workflow.
 name: Send Tech-web Hebrew headlines to Telegram
 on:
   schedule:
@@ -11,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: tech-web-telegram
   cancel-in-progress: false
@@ -19,16 +22,28 @@ jobs:
   send:
     if: github.repository == '4pdara/daily-brief-data' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check whether today's headlines were already sent
+        id: plan
+        env:
+          RUN_READ_TOKEN: ${{ github.token }}
+        run: python3 scripts/telegram_daily_once.py tech-web-telegram.yml
       - name: Send one message to the existing private Telegram chat
+        id: send
+        if: steps.plan.outputs.mode != 'skip'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            python3 scripts/hebrew_headlines_telegram.py
-          else
+          if [ "${{ steps.plan.outputs.mode }}" = test ]; then
             python3 scripts/hebrew_headlines_telegram.py --test-send
+          else
+            python3 scripts/hebrew_headlines_telegram.py
           fi
+      - name: Receipt - Telegram accepted daily digest
+        if: steps.send.outcome == 'success' && steps.plan.outputs.mode == 'send'
+        run: echo "Telegram accepted today's headlines."

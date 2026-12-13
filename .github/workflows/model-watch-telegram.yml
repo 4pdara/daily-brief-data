@@ -1,4 +1,6 @@
-# Pushes to this workflow send one labeled test; scheduled runs send the regular model digest.
+# Pushes to this workflow send one labeled test. Scheduled and dispatched runs send the
+# regular model digest once per brief day (08:00 to 08:00 Israel time). GitHub's schedule
+# here fires hours late or not at all, so an external cron also dispatches this workflow.
 name: Send model watch to Telegram (no AI)
 on:
   schedule:
@@ -11,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: model-watch-telegram
@@ -38,13 +41,23 @@ jobs:
           assert (n,h)==(1,1) and '&lt;one&gt;' in s and 'הודעת ניסיון' in s
           assert not m.safe('http://newsai.co.il/example') and not m.safe('https://newsai.co.il.evil.example/x')
           PY
+      - name: Check whether today's model digest was already sent
+        id: plan
+        env:
+          RUN_READ_TOKEN: ${{ github.token }}
+        run: python3 scripts/telegram_daily_once.py model-watch-telegram.yml
       - name: Send private model watch message
+        id: send
+        if: steps.plan.outputs.mode != 'skip'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
+          if [ "${{ steps.plan.outputs.mode }}" = test ]; then
             python3 scripts/model_watch_telegram.py --test
           else
             python3 scripts/model_watch_telegram.py
           fi
+      - name: Receipt - Telegram accepted daily digest
+        if: steps.send.outcome == 'success' && steps.plan.outputs.mode == 'send'
+        run: echo "Telegram accepted today's model digest."

@@ -54,24 +54,33 @@ def format_message(data, test=False):
         raise ValueError("No eligible headlines")
     return rtl_lines("\n".join(parts)), count
 
+# The morning cron starts Tech-web's collector together with this send, so a regular
+# run waits up to about eight minutes for the new snapshot to reach the live site.
+ATTEMPTS = {True: 4, False: 13}
+
+def is_fresh(data, now, test):
+    instant=dt.datetime.fromisoformat(data["checkedAt"]).astimezone(ZONE)
+    return (dt.timedelta(minutes=-10) <= now-instant <= dt.timedelta(hours=36 if test else 3)
+            and isinstance(data["items"],list))
+
 def get_snapshot(test):
-    now=dt.datetime.now(ZONE)
-    req=Request(SNAPSHOT,headers={"Cache-Control":"no-cache","User-Agent":"Tech-web-headlines-brief"})
-    for attempt in range(4):
+    attempts=ATTEMPTS[test]
+    for attempt in range(attempts):
+        now=dt.datetime.now(ZONE)
+        req=Request(f"{SNAPSHOT}?t={int(time.time())}",
+                    headers={"Cache-Control":"no-cache","User-Agent":"Tech-web-headlines-brief"})
         try:
             with urlopen(req,timeout=12) as r:
                 body=r.read(MAX_BYTES+1)
             if len(body)>MAX_BYTES:
                 raise ValueError("oversize")
             data=json.loads(body)
-            instant=dt.datetime.fromisoformat(data["checkedAt"]).astimezone(ZONE)
-            fresh=(dt.timedelta(minutes=-10) <= now-instant <= dt.timedelta(hours=36 if test else 3))
-            if fresh and isinstance(data["items"],list) and (test or instant.date()==now.date()):
+            if is_fresh(data, now, test):
                 return data
         except (OSError,ValueError,KeyError,TypeError):
             pass
-        if attempt<3:
-            time.sleep(35)
+        if attempt<attempts-1:
+            time.sleep(35 if test else 40)
     raise RuntimeError("No fresh public snapshot is available; not sending stale headlines")
 
 def main():
