@@ -15,11 +15,11 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 from telegram_brief import isolate_text, rtl_lines
+from hebrew_headlines_telegram import site_link
 
 ZONE=ZoneInfo("Asia/Jerusalem")
 UTC=dt.timezone.utc
 PILOT=Path(__file__).with_name("model_watch.py")
-SITE="https://tech-web-pied.vercel.app/"
 FEEDS=(
     ("NewsAI","https://newsai.co.il/feed/"),
     ("nVision AI","https://nvision.me/rss.xml"),
@@ -116,7 +116,7 @@ def fmt(data, articles, failed, test, start, end):
     if failed or data.get("sourceFailures"):
         lines+=["","חלק מהמקורות לא היו זמינים; הכיסוי חלקי."]
     lines+=["","איתור אוטומטי ללא מודל AI. זו רשימת עדכונים, לא אימות מלא של שחרור או ביצועים.",
-            f'<a href="{SITE}">יומן המודלים של Tech-web</a>']
+            *([f'<a href="{esc(site_link()+"/",quote=True)}">יומן המודלים של Tech-web</a>'] if site_link() else [])]
     return rtl_lines("\n".join(lines)), n, h
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else ""

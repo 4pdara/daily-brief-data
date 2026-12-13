@@ -1,6 +1,17 @@
 # daily-brief-data
 
-Private automation repository for the Telegram briefs. Keep this repository private.
+Automation repository for the Telegram briefs. It is meant to be public, so GitHub
+Actions minutes are free. Nothing private lives in the code or the run logs:
+
+- The bot token, chat id, read token and website address are repository secrets.
+  GitHub hides secrets in logs and does not pass them to pull requests from forks.
+- The work brief's run log prints only counts ("repo 3/8"), never repository
+  names or project details. The brief itself goes only to the private Telegram chat.
+- Set the `TECH_WEB_URL` secret to the website's base address (https only). The
+  Hebrew headlines and model watch messages link to it; without it they send
+  without the link.
+- The Hebrew headlines are collected here (`scripts/collect_hebrew_news.py`), so
+  the Telegram message does not depend on the website.
 
 The primary GitHub Actions schedule is Sunday through Thursday at 08:07 Israel time, with fallback attempts at 08:37 and 09:17. GitHub may delay or skip any of these triggers. In December 2026 GitHub started these
 schedules about 16 hours late or not at all, so a Vercel cron in the Tech-web

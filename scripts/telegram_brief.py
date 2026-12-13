@@ -263,7 +263,9 @@ def show_chat_id(token):
     if len(chat_ids) != 1:
         print("::error::Expected exactly one private chat with a recent /start message.")
         return 1
-    print(f"Private Telegram chat ID: {chat_ids.pop()}")
+    # Run logs are public: show only the end of the ID. Read the full ID from the bot's chat.
+    chat_id = str(chat_ids.pop())
+    print(f"Private Telegram chat ID found, ending in ...{chat_id[-4:]}")
     return 0
 
 

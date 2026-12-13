@@ -52,6 +52,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TECH_WEB_URL: ${{ secrets.TECH_WEB_URL }}
         run: |
           if [ "${{ steps.plan.outputs.mode }}" = test ]; then
             python3 scripts/model_watch_telegram.py --test

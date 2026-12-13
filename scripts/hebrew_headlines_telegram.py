@@ -1,25 +1,32 @@
-"""Send the public Tech-web Hebrew headlines snapshot to the existing private bot."""
+"""Collect public Hebrew headlines and send them to the existing private bot."""
 import datetime as dt
 import html
 import json
 import os
 import re
 import sys
-import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+from collect_hebrew_news import collect
 from telegram_brief import isolate_text, rtl_lines
 
-SITE = "https://tech-web-pied.vercel.app/hebrew-news.html"
-SNAPSHOT = "https://tech-web-pied.vercel.app/data/hebrew-headlines.json"
 ZONE = ZoneInfo("Asia/Jerusalem")
 CATEGORIES = {"economy": "כלכלה", "science": "מדע", "technology": "טכנולוגיה", "consumer": "צרכנות"}
 ROOTS = ('ynet.co.il','hayadan.org.il','news.google.com')
-MAX_BYTES = 300_000
 
 def cleaned(s, cap):
     return ' '.join(str(s or '').split())[:cap].strip()
+
+def site_link():
+    # The website address is kept out of this public repository in the TECH_WEB_URL secret.
+    site = os.environ.get("TECH_WEB_URL", "").strip().rstrip("/")
+    try:
+        p = urlsplit(site)
+        ok = p.scheme == "https" and p.hostname and not p.username and not p.password and not p.query
+    except ValueError:
+        ok = False
+    return site if ok else ""
 
 def accepted_link(s):
     try:
@@ -49,39 +56,12 @@ def format_message(data, test=False):
             parts.append("לא נמצאו כותרות מתאימות באוסף.")
     if data.get("sourceFailures"):
         parts.append("\nחלק מהמקורות לא היו זמינים בבדיקה.")
-    parts.append(f'\n<a href="{SITE}">כל הכותרות וסינון באתר</a>')
+    site = site_link()
+    if site:
+        parts.append(f'\n<a href="{esc(site + "/hebrew-news.html", quote=True)}">כל הכותרות וסינון באתר</a>')
     if not count:
         raise ValueError("No eligible headlines")
     return rtl_lines("\n".join(parts)), count
-
-# The morning cron starts Tech-web's collector together with this send, so a regular
-# run waits up to about eight minutes for the new snapshot to reach the live site.
-ATTEMPTS = {True: 4, False: 13}
-
-def is_fresh(data, now, test):
-    instant=dt.datetime.fromisoformat(data["checkedAt"]).astimezone(ZONE)
-    return (dt.timedelta(minutes=-10) <= now-instant <= dt.timedelta(hours=36 if test else 3)
-            and isinstance(data["items"],list))
-
-def get_snapshot(test):
-    attempts=ATTEMPTS[test]
-    for attempt in range(attempts):
-        now=dt.datetime.now(ZONE)
-        req=Request(f"{SNAPSHOT}?t={int(time.time())}",
-                    headers={"Cache-Control":"no-cache","User-Agent":"Tech-web-headlines-brief"})
-        try:
-            with urlopen(req,timeout=12) as r:
-                body=r.read(MAX_BYTES+1)
-            if len(body)>MAX_BYTES:
-                raise ValueError("oversize")
-            data=json.loads(body)
-            if is_fresh(data, now, test):
-                return data
-        except (OSError,ValueError,KeyError,TypeError):
-            pass
-        if attempt<attempts-1:
-            time.sleep(35 if test else 40)
-    raise RuntimeError("No fresh public snapshot is available; not sending stale headlines")
 
 def main():
     test="--test-send" in sys.argv[1:]
@@ -91,10 +71,10 @@ def main():
         print("::error::Existing private Telegram bot secrets are not configured.")
         return 1
     try:
-        data=get_snapshot(test)
+        data=collect()
         message, count=format_message(data,test)
-    except (RuntimeError,ValueError,KeyError,TypeError):
-        print("::error::There is no fresh Hebrew headline snapshot to send.")
+    except (RuntimeError,ValueError,KeyError,TypeError,OSError):
+        print("::error::No Hebrew headlines could be collected right now.")
         return 1
     try:
         body=json.dumps({"chat_id":int(chat),"text":message,"parse_mode":"HTML",

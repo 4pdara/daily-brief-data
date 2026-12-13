@@ -697,7 +697,8 @@ def main():
     active_data, errors = [], []
     workdir = tempfile.mkdtemp(prefix="brief-")
     try:
-        for repo in [r for r in repos if r["active"]]:
+        active = [r for r in repos if r["active"]]
+        for index, repo in enumerate(active, 1):
             t0 = time.time()
             try:
                 data, errs = collect_repo(repo, now, workdir, commits_since)
@@ -706,7 +707,8 @@ def main():
                     errors.append({"repo": repo["name"], "messages": errs})
             except Exception as e:  # one repo must never stop the run
                 errors.append({"repo": repo["name"], "messages": [scrub(str(e))[:400]]})
-            print(f"  {repo['name']}: {time.time() - t0:.1f}s")
+            # This repository's run logs are public: never print a repository name.
+            print(f"  repo {index}/{len(active)}: {time.time() - t0:.1f}s")
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
