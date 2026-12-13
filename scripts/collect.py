@@ -444,7 +444,7 @@ def collect_project_plan(repo_dir, now):
 
 
 
-def collect_repo(repo, now, workdir):
+def collect_repo(repo, now, workdir, commits_since):
     name, default = repo["name"], repo["default_branch"]
     data = {"name": name, "private": repo["private"], "default_branch": default,
             "pushed_at": repo["pushed_at"], "html_url": repo["html_url"]}
@@ -466,7 +466,7 @@ def collect_repo(repo, now, workdir):
     if repo_dir:
         section("latest_commit", lambda: latest_project_commit(repo_dir), None)
         section("work_plan", lambda: collect_project_plan(repo_dir, now), [])
-        section("commits", lambda: collect_commits(repo_dir, now - COMMIT_WINDOW), [])
+        section("commits", lambda: collect_commits(repo_dir, commits_since), [])
         section("branches", lambda: collect_branches(repo_dir, default, now - ACTIVE_WINDOW), [])
         try:
             todos, truncated = collect_todos(repo_dir, default, data.get("commits", []))
@@ -647,6 +647,16 @@ def main():
         return 1
     started = time.time()
     now = datetime.now(timezone.utc)
+    commits_since = now - COMMIT_WINDOW
+    if cutoff := os.environ.get("BRIEF_CUTOFF"):
+        try:
+            commits_since = datetime.fromisoformat(cutoff)
+            if commits_since.tzinfo is None or not timedelta(0) <= now-commits_since <= timedelta(days=31):
+                raise ValueError("cutoff out of range")
+        except ValueError:
+            print("ERROR: invalid BRIEF_CUTOFF.", file=sys.stderr)
+            return 1
+    active_since = min(now - ACTIVE_WINDOW, commits_since)
 
     try:
         user, _ = api("/user")
@@ -670,7 +680,7 @@ def main():
             continue
         pushed = iso_to_dt(r.get("pushed_at"))
         is_hub = r["name"] == HUB_REPO
-        active = bool(pushed and pushed >= now - ACTIVE_WINDOW and not r.get("archived") and not is_hub)
+        active = bool(pushed and pushed >= active_since and not r.get("archived") and not is_hub)
         repos.append({
             "name": r["name"], "private": r["private"],
             "visibility": r.get("visibility", "private" if r["private"] else "public"),
@@ -690,7 +700,7 @@ def main():
         for repo in [r for r in repos if r["active"]]:
             t0 = time.time()
             try:
-                data, errs = collect_repo(repo, now, workdir)
+                data, errs = collect_repo(repo, now, workdir, commits_since)
                 active_data.append(data)
                 if errs:
                     errors.append({"repo": repo["name"], "messages": errs})
@@ -706,8 +716,8 @@ def main():
         "owner": OWNER,
         "token_expires_at": parse_expiration(STATE["token_expiration_raw"]),
         "token_expiration_raw": STATE["token_expiration_raw"],
-        "windows": {"commits_since": utc_iso(now - COMMIT_WINDOW),
-                    "active_since": utc_iso(now - ACTIVE_WINDOW)},
+        "windows": {"commits_since": utc_iso(commits_since),
+                    "active_since": utc_iso(active_since)},
         "stats": {"repos_total": len(repos), "repos_private": sum(r["private"] for r in repos),
                   "repos_active": len(active_data), "api_calls": STATE["api_calls"],
                   "duration_s": round(time.time() - started, 1)},

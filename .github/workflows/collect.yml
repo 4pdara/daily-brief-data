@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "7 8 * * 0-4"
       timezone: "Asia/Jerusalem"
+    - cron: "37 8 * * 0-4"
+      timezone: "Asia/Jerusalem"
+    - cron: "17 9 * * 0-4"
+      timezone: "Asia/Jerusalem"
+    # One-time end-to-end delivery check; the year is guarded in the job.
+    - cron: "49 9 13 12 *"
   workflow_dispatch:
     inputs:
       telegram_setup:
@@ -11,7 +17,7 @@ on:
         type: boolean
         default: false
 
-# No commit, push, cache, or artifact. The token reads prior run metadata only.
+# No commits, report artifacts or cache. Delivery receipts use normal job-step metadata only.
 permissions:
   contents: read
   actions: read
@@ -22,32 +28,53 @@ concurrency:
 
 jobs:
   collect:
-    if: ${{ !inputs.telegram_setup }}
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.telegram_setup }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      BRIEF_ONCE_CRON: "49 9 13 12 *" # ONE_SHOT_CRON
+      BRIEF_ONCE_AT: "2026-12-13T09:49:00Z" # ONE_SHOT_AT
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
+      - name: Check delivery window and previous Telegram receipt
+        id: plan
+        env:
+          BRIEF_CRON: ${{ github.event.schedule }}
+          BRIEF_RUN_READ_TOKEN: ${{ github.token }}
+        run: python3 scripts/telegram_delivery_state.py
+
       - name: Prepare temporary data handoff
+        if: steps.plan.outputs.send == 'true'
         run: |
           handoff="$(mktemp -d "$RUNNER_TEMP/brief-handoff.XXXXXXXX")"
           printf 'BRIEF_DATA_DIR=%s\n' "$handoff" >> "$GITHUB_ENV"
 
       - name: Collect data from all repos (read-only token)
+        if: steps.plan.outputs.send == 'true'
         env:
           BRIEF_TOKEN: ${{ secrets.BRIEF_TOKEN }}
+          BRIEF_CUTOFF: ${{ steps.plan.outputs.cutoff }}
         run: python3 scripts/collect.py
 
       - name: Send daily brief to Telegram
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        id: deliver
+        if: steps.plan.outputs.send == 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          BRIEF_JOB_STATUS: ${{ job.status }}
-          BRIEF_RUN_READ_TOKEN: ${{ github.token }}
+          BRIEF_CUTOFF: ${{ steps.plan.outputs.cutoff }}
         run: python3 scripts/telegram_brief.py
+
+      - name: Receipt - Telegram accepted complete work brief
+        if: ${{ always() && steps.deliver.outputs.receipt == 'complete' }}
+        run: echo "Telegram receipt recorded in job metadata."
+
+      - name: Receipt - Telegram accepted partial work brief
+        if: ${{ always() && steps.deliver.outputs.receipt == 'partial' }}
+        run: echo "Partial receipt recorded; report cutoff remains unchanged."
 
       - name: Remove temporary brief data
         if: ${{ always() && env.BRIEF_DATA_DIR != '' }}

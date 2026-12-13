@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from html import escape, unescape
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -40,37 +40,12 @@ WORK_TOPICS = (
 )
 
 
-def last_scheduled_cutoff(generated):
-    """Use run metadata only. No need to store a previous brief in Git."""
-    fallback = generated - timedelta(days=1)
-    token = os.environ.get("BRIEF_RUN_READ_TOKEN", "")
-    repository = os.environ.get("GITHUB_REPOSITORY", "")
-    run_id = os.environ.get("GITHUB_RUN_ID", "")
-    if not token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
-        return fallback
-    q = urlencode({"event": "schedule", "status": "success", "branch": "main", "per_page": 10})
-    req = Request(
-        f"https://api.github.com/repos/{repository}/actions/workflows/collect.yml/runs?{q}",
-        headers={"Authorization": f"Bearer {token}", "Accept":"application/vnd.github+json"},
-    )
-    try:
-        with urlopen(req, timeout=8) as response:
-            runs = json.load(response).get("workflow_runs", [])
-        stamps = []
-        for run in runs:
-            if str(run.get("id")) == run_id or run.get("conclusion") != "success":
-                continue
-            stamp = datetime.fromisoformat(run["run_started_at"].replace("Z", "+00:00"))
-            if stamp.tzinfo is not None and generated-timedelta(hours=96)<=stamp<generated:
-                stamps.append(stamp)
-        return max(stamps, default=fallback)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return fallback
-
-
 def report_cutoff(generated, history_dir):
     if os.environ.get("BRIEF_DATA_DIR"):
-        return last_scheduled_cutoff(generated)
+        cutoff = datetime.fromisoformat(os.environ["BRIEF_CUTOFF"])
+        if cutoff.tzinfo is None or not timedelta(0) <= generated - cutoff <= timedelta(days=31):
+            raise ValueError("Invalid report cutoff")
+        return cutoff
     for path in sorted(history_dir.glob("????-??-??.json"), reverse=True):
         if path.stem >= generated.astimezone(ISRAEL).date().isoformat():
             continue
@@ -292,6 +267,12 @@ def show_chat_id(token):
     return 0
 
 
+def mark_receipt(kind):
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"receipt={kind}\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--show-chat-id", action="store_true")
@@ -306,6 +287,7 @@ def main():
         print("::error::Configure a valid TELEGRAM_BOT_TOKEN from BotFather.")
         return 1
 
+    accepted_parts = 0
     try:
         if args.show_chat_id:
             return show_chat_id(token)
@@ -325,14 +307,9 @@ def main():
 
         repository_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
         run_url = f"{repository_url}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-        if os.environ["BRIEF_JOB_STATUS"] == "success":
-            with (Path(os.environ["BRIEF_DATA_DIR"]) / "latest.json").open(encoding="utf-8") as source:
-                messages = render_brief(json.load(source), run_url)
-        else:
-            messages = [rtl_lines(
-                "בריף GitHub יומי · האיסוף נכשל\n\n"
-                f"לא הצלחנו לעדכן את הבריף. {telegram_link('לפרטי הריצה ב־GitHub', run_url)}"
-            )]
+        with (Path(os.environ["BRIEF_DATA_DIR"]) / "latest.json").open(encoding="utf-8") as source:
+            data = json.load(source)
+        messages = render_brief(data, run_url)
 
         delivered_as_expected = True
         for message in messages:
@@ -342,17 +319,25 @@ def main():
                 "parse_mode": "HTML",
                 "link_preview_options": {"is_disabled": True},
             })
+            accepted_parts += 1
             delivered_as_expected &= sent.get("text") == visible_text(message)
     except HTTPError as error:
+        if accepted_parts:
+            mark_receipt("partial")
         print(f"::error::Telegram returned HTTP {error.code}. Check the token and private chat setup.")
         return 1
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+        if accepted_parts:
+            mark_receipt("partial")
         print(f"::error::Telegram request failed ({type(error).__name__}).")
         return 1
     if delivered_as_expected:
         print("Telegram accepted the daily brief and returned the expected text.")
+        mark_receipt("partial" if data.get("errors") else "complete")
     else:
-        print("::warning::Telegram accepted the message but changed its displayed text.")
+        mark_receipt("partial")
+        print("::error::Telegram accepted the message but changed its displayed text.")
+        return 1
     return 0
 
 
