@@ -102,7 +102,8 @@ def model_lines(c):
     title=clean(c.get("name"))[:110]
     url=c.get("url")
     head=f'<a href="{esc(url,quote=True)}">{isolate_text(title)}</a>' if url and safe(url) else isolate_text(title)
-    lines=[f"• {head} · {esc(c.get('status',''))}"]
+    more=f" ({isolate_text(str(c['variants']))} גרסאות)" if (c.get("variants") or 0)>1 else ""
+    lines=[f"• {head}{more} · {esc(c.get('status',''))}"]
     kinds=[KIND_SHORT[k] for k in c.get("kinds",[]) if k in KIND_SHORT]
     details=["מקור: "+" + ".join(kinds)] if kinds else []
     details+=card_text(c.get("card"))

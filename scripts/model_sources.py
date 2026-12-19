@@ -21,7 +21,7 @@ OFFICIAL = (
     # Major labs
     ("OpenAI", "feed", "https://openai.com/news/rss.xml", "openai.com", None),
     ("Anthropic", "sitemap", "https://www.anthropic.com/sitemap.xml", "anthropic.com", r"^/news/[^/]+$"),
-    ("Google DeepMind", "feed", "https://deepmind.google/blog/rss.xml", "deepmind.google", None),
+    ("Google DeepMind", "feed", ("https://deepmind.google/blog/rss.xml", "https://deepmind.google/discover/blog/rss.xml"), "deepmind.google", None),
     ("Google Blog", "feed", "https://blog.google/technology/ai/rss/", "blog.google", None),
     ("Meta AI", "page", "https://ai.meta.com/blog/", "ai.meta.com", r"^/blog/[a-z0-9-]+/?$"),
     ("Meta Newsroom", "feed", "https://about.fb.com/feed/", "about.fb.com", None),
@@ -51,12 +51,12 @@ OFFICIAL = (
     ("ByteDance Seed", "page", "https://seed.bytedance.com/en/blog", "seed.bytedance.com", r"^/en/blog/[^?#]+$"),
     ("Tencent Hunyuan", "page", "https://hunyuan.tencent.com/", "hunyuan.tencent.com", r"^/[^?#]+$"),
     ("Moonshot AI", "page", "https://www.moonshot.ai/", "moonshot.ai", r"^/[^?#]+$"),
-    ("Zhipu AI", "page", "https://z.ai/blog", "z.ai", r"^/blog/[a-z0-9-]+/?$"),
+    ("Zhipu AI", "page", ("https://z.ai/blogs", "https://z.ai/research", "https://z.ai/blog"), "z.ai", r"^/(?:blogs?|research)/[a-z0-9-]+/?$"),
     ("MiniMax", "page", "https://www.minimax.io/news", "minimax.io", r"^/news/[a-z0-9-]+/?$"),
     ("Baidu ERNIE", "page", "https://yiyan.baidu.com/blog/", "baidu.com", r"^/blog/[^?#]+$"),
     ("StepFun", "page", "https://www.stepfun.com/", "stepfun.com", r"^/[^?#]+$"),
     ("InternLM", "page", "https://internlm.intern-ai.org.cn/", "intern-ai.org.cn", r"^/[^?#]+$"),
-    ("Shanghai AI Laboratory", "page", "https://www.shlab.org.cn/news", "shlab.org.cn", r"^/news/[^?#]+$"),
+    ("Shanghai AI Laboratory", "page", ("https://www.shlab.org.cn/", "https://www.shlab.org.cn/news/5443279"), "shlab.org.cn", r"^/news/[^?#]+$"),
     # Image, video and music
     ("Runway", "page", "https://runwayml.com/news", "runwayml.com", r"^/(?:news|research)/[a-z0-9-]+/?$"),
     ("Midjourney", "page", "https://updates.midjourney.com/", "midjourney.com", r"^/[a-z0-9-]+/?$"),
@@ -72,10 +72,10 @@ OFFICIAL = (
     ("Sesame", "page", "https://www.sesame.com/research", "sesame.com", r"^/research/[a-z0-9-]+/?$"),
     ("Fish Audio", "page", "https://fish.audio/blog/", "fish.audio", r"^/blog/[a-z0-9-]+/?$"),
     ("Gradium", "page", "https://gradium.ai/blog", "gradium.ai", r"^/blog/[a-z0-9-]+/?$"),
-    ("Zyphra", "page", "https://www.zyphra.com/blog", "zyphra.com", r"^/post/[a-z0-9-]+/?$"),
+    ("Zyphra", "page", ("https://www.zyphra.com/research", "https://www.zyphra.com/blog", "https://www.zyphra.com/"), "zyphra.com", r"^/(?:post|research|blog)/[a-z0-9-]+/?$"),
     # Robotics and science
     ("Physical Intelligence", "page", "https://www.physicalintelligence.company/blog", "physicalintelligence.company", r"^/blog/[a-z0-9-]+/?$"),
-    ("Isomorphic Labs", "page", "https://www.isomorphiclabs.com/articles", "isomorphiclabs.com", r"^/articles/[a-z0-9-]+/?$"),
+    ("Isomorphic Labs", "page", ("https://www.isomorphiclabs.com/blog", "https://www.isomorphiclabs.com/news", "https://www.isomorphiclabs.com/"), "isomorphiclabs.com", r"^/(?:articles|blog|news)/[a-z0-9-]+/?$"),
 )
 
 # Hugging Face organisations checked by creation date (new model cards).

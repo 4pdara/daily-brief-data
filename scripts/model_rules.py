@@ -160,29 +160,40 @@ VARIANT = re.compile(
     r"-(?:instruct|chat|base|it|hf|thinking|reasoning|latest|turbo-latest|original|pt|sft|dpo|"
     r"\d+(?:\.\d+)?[bmk](?:-a\d+(?:\.\d+)?b)?|a\d+(?:\.\d+)?b|e\d+b|\d{4}(?:-\d\d(?:-\d\d)?)?|\d{6,8}|"
     r"gguf|awq|gptq|mlx|fp8|fp16|bf16|int4|int8|nvfp4|mxfp4|[2-8]bit)(?=$|-)")
+SIZE_END = re.compile(r"-(?:tiny|mini|small|medium|large|xl|xxl|nano|micro)$")
+PRECISION = re.compile(r"[-_](?:bf16|fp16|fp32|fp8|hf|original)$", re.I)
+
+
+def model_part(name):
+    """The model name inside a repo id, catalog name or headline."""
+    s = (name or "").strip()
+    m = re.match(r"^([^:]{1,40}):\s+(.+)$", s)
+    if m and not re.search(r"\d", m.group(1)) and re.search(r"\d", m.group(2)):
+        s = m.group(2)                    # "Prime Intellect: INTELLECT-4"
+    s = s.split("/")[-1].strip()
+    if " " in s:
+        f = FAMILY_RE.search(s)
+        if f:
+            s = s[f.start():]
+        else:
+            s = re.sub(r"^(?:introducing|announcing|meet|launching|today we release)\s+", "", s, flags=re.I)
+        s = re.split(r"\s*[:|!?,(\u2013\u2014]\s*|\s+-\s+|\s+(?:is|are|now|for|with|and|brings|in|on|at|by)\s+",
+                     s, maxsplit=1, flags=re.I)[0]
+        s = " ".join(s.split()[:4])
+    while PRECISION.search(s):
+        s = PRECISION.sub("", s)
+    return s
 
 
 def family_key(name):
     """Comparable family key: 'Qwen/Qwen4-72B-Instruct' -> 'qwen4'."""
-    s = (name or "").strip()
-    if re.match(r"^[^:\s]+:\s", s):
-        s = s.split(":", 1)[1]           # "Qwen: Qwen4 72B" (catalog form)
-    s = s.split("/")[-1].strip()
-    if " " in s:
-        # A headline: keep the model name, e.g. "Introducing Qwen4: thinking deeper" -> "Qwen4".
-        m = FAMILY_RE.search(s)
-        if m:
-            s = s[m.start():]
-        else:
-            s = re.sub(r"^(?:introducing|announcing|meet|launching|today we release)\s+", "", s, flags=re.I)
-        s = re.split(r"\s*[:|!?,(\u2013\u2014]\s*|\s+-\s+|\s+(?:is|are|now|for|with|and|brings|in|on|at|by)\s+", s, maxsplit=1, flags=re.I)[0]
-        s = " ".join(s.split()[:4])
+    s = model_part(name)
     s = norm(s).strip("-")
     s = re.sub(r"^(?:openai|anthropic|google|meta|mistralai|deepseek-ai)-", "", s)
     prev = None
     while prev != s:
         prev = s
-        s = VARIANT.sub("", s)
+        s = SIZE_END.sub("", VARIANT.sub("", s))
     s = re.sub(r"-(?:preview|exp|experimental|beta)(?=$|-)", "", s)
     return s.strip("-.")
 
@@ -195,14 +206,19 @@ def text_mentions(key, text):
     return re.search(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", norm(text)) is not None
 
 
+LISTICLE = re.compile(r"\b(?:best|alternatives?|vs\.?|versus|compared|comparison|how to|guide|tips|"
+                      r"ways to|what is|explained|tutorial|lessons|recap|roundup)\b", re.I)
+NEW_WORD = re.compile(r"\b(?:new|our|open|first|latest|next[- ]generation)\b", re.I)
+
+
 def model_title(title):
-    """An announcement title that is about a model (not a product/business post)."""
+    """An announcement title about a model release (not research, business or SEO posts)."""
     t = title or ""
-    if MODEL_WORDS.search(t):
-        return not (PRODUCT_ONLY.search(t) and not FAMILY_RE.search(t))
+    if LISTICLE.search(t) or PRODUCT_ONLY.search(t):
+        return False
     if FAMILY_RE.search(t) and (VERSION.search(t) or LAUNCH_WORDS.search(t)):
-        return not PRODUCT_ONLY.search(t)
-    return False
+        return True
+    return bool(MODEL_WORDS.search(t) and (LAUNCH_WORDS.search(t) or NEW_WORD.search(t)))
 
 
 def hf_exclusion(model, official_orgs, unlisted_min_likes=None):
@@ -235,13 +251,21 @@ def hf_exclusion(model, official_orgs, unlisted_min_likes=None):
     return None
 
 
-def github_release_relevant(repo_name, release_name, body):
-    """A GitHub release that is a model release, not an SDK/tool version."""
+TOOL_REPO = re.compile(r"(?:code|agent|desktop|app|vibe|studio|gateway|server|runtime|bench|eval|"
+                       r"tool|kit|core|ui|web|chat-?ui|playground|demo|claude-code)", re.I)
+UNSTABLE_TAG = re.compile(r"(?:alpha|canary|nightly|dev\d|rc\d?)", re.I)
+WEIGHTS_TEXT = re.compile(r"\b(?:weights|checkpoints?|safetensors|model card)\b|huggingface\.co/(?!docs)", re.I)
+
+
+def github_release_relevant(repo_name, release_name, body, tag=""):
+    """A GitHub release that ships a model, not an SDK, app or tool version."""
     repo = repo_name.split("/")[-1]
-    if SDK_REPO.search(repo) and not FAMILY_RE.search(release_name or ""):
+    if UNSTABLE_TAG.search(f"{tag} {release_name}"):
         return False
-    text = f"{repo} {release_name} {(body or '')[:1500]}"
-    return bool(FAMILY_RE.search(repo) or MODEL_WORDS.search(text) or WEIGHT_FILES.search(body or ""))
+    if SDK_REPO.search(repo) or TOOL_REPO.search(repo):
+        return bool(WEIGHTS_TEXT.search(body or "") and FAMILY_RE.search(f"{release_name} {body or ''}"[:400]))
+    model_repo = FAMILY_RE.search(repo) and re.search(r"\d", repo)
+    return bool(model_repo or WEIGHTS_TEXT.search(body or ""))
 
 
 def status_label(name, kinds):
@@ -313,10 +337,11 @@ def merge(signals):
             if link:
                 break
         dates = sorted(str(s.get("date")) for s in g["signals"] if s.get("date"))
-        # Prefer the clearest display name: the shortest official one.
-        name = min(g["names"], key=lambda n: (len(n.split("/")[-1]), n))
+        # Display the shortest clean model name of the group.
+        name = min((model_part(n) for n in g["names"]), key=lambda n: (len(n), n))
+        hf_ids = {s["extra"].get("hf_id") for s in g["signals"] if (s.get("extra") or {}).get("hf_id")}
         out.append({
-            "key": g["key"], "name": name.split("/")[-1] if "/" in name and "huggingface" not in name else name,
+            "key": g["key"], "name": name, "variants": len(hf_ids),
             "url": link, "date": dates[0] if dates else None,
             "kinds": sorted(g["kinds"]), "status": status_label(" ".join(g["names"]), g["kinds"]),
             "sources": sorted({s["source"] for s in g["signals"]}), "extra": g["extra"],

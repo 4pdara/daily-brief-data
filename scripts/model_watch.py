@@ -229,7 +229,28 @@ def html_text(body):
 
 
 # ------------------------------------------------- discovery: official ----
+DEBUG = {}
+
+
+def first_working(fn, src, url_index):
+    """A source may list several addresses; the first that reads wins."""
+    urls = src[url_index] if isinstance(src[url_index], tuple) else (src[url_index],)
+    last = None
+    for u in urls:
+        try:
+            return fn(src[:url_index] + (u,) + src[url_index + 1:])
+        except (OSError, ValueError, ET.ParseError) as ex:
+            if isinstance(ex, TimeoutError):
+                raise
+            last = ex
+    raise last
+
+
 def official(src):
+    return first_working(_official, src, 2)
+
+
+def _official(src):
     name, kind, url, domain, path = src
     if kind == "feed":
         out = []
@@ -264,6 +285,7 @@ def official(src):
         dates = R.text_dates(text + " " + after)
         rows.append((link, text, dates[0] if dates else None))
     if not rows:
+        DEBUG[name] = f"{len(parser.links)} anchors; sample: " + ", ".join(h for h, _, _ in parser.links[:12])
         raise ValueError("no article links (page may need JavaScript)")
     if any(day for _, _, day in rows):
         out = []
@@ -399,10 +421,10 @@ def gh_org(org):
             if rel.get("draft") or not R.in_window(rel.get("published_at"), START, END):
                 continue
             title = rel.get("name") or rel.get("tag_name") or ""
-            if not R.github_release_relevant(r["full_name"], title, rel.get("body")):
+            if not R.github_release_relevant(r["full_name"], title, rel.get("body"), rel.get("tag_name", "")):
                 skipped("code release without a model")
                 continue
-            label = title if R.FAMILY_RE.search(title) else f"{r['name']} {rel.get('tag_name', '')}"
+            label = title if R.FAMILY_RE.search(title) and re.search(r"\d", title) else r["name"]
             out.append(signal(label, "github-release", rel.get("html_url"), rel["published_at"],
                               "GitHub / " + org, ["github.com"],
                               prerelease=bool(rel.get("prerelease"))))
@@ -433,6 +455,8 @@ def catalog(src):
         dated += 1
         if R.in_window(when, START, END):
             title = m.get("name") or m.get("display_name") or m.get("title") or mid
+            if ": " in title:
+                title = title.split(": ", 1)[1]   # "Google: Gemini X" -> "Gemini X"
             # A catalog page is not an official source, so no link is kept.
             out.append(signal(title, "api-catalog", None, R.parse_time(when), name, catalog_id=mid))
     if not dated:
@@ -441,9 +465,15 @@ def catalog(src):
 
 
 def changelog(src):
+    return first_working(_changelog, src, 1)
+
+
+def _changelog(src):
     name, url, domain = src
-    entries = R.changelog_entries(html_text(get(url, accept="text/html")))
+    text = html_text(get(url, accept="text/html"))
+    entries = R.changelog_entries(text)
     if not entries:
+        DEBUG[name] = text[:400].replace("\n", " | ")
         raise ValueError("no dated entries (page may need JavaScript)")
     out = []
     for day, text in entries:
@@ -679,6 +709,8 @@ def main():
         print(f"  * {c['name']} [{', '.join(c['kinds'])}] from {', '.join(c['sources'])}")
     if result["skipped"]:
         print("  skipped:", ", ".join(f"{k} {v}" for k, v in result["skipped"].items()))
+    for k, v in DEBUG.items():   # public page snippets only, to fix source addresses
+        print(f"  debug {k}: {v[:400]}")
     if not ok:
         raise SystemExit(1)
 

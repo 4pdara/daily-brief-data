@@ -70,7 +70,10 @@ class TitleAndReleaseRules(unittest.TestCase):
         for title in ("Introducing Gemini 3.5 Flash", "DeepSeek-V4 is now available",
                       "Our new open-weight model", "Qwen4: thinking deeper"):
             self.assertTrue(R.model_title(title), title)
+        self.assertTrue(R.model_title("Introducing GPT-Live-1.2 with full-duplex video"))
         for title in ("Anthropic raises Series G funding", "Our new office in Tokyo",
+                      "Best Pollo AI Alternatives: Model Aggregators Compared",
+                      "Finding communities in a token graph speeds up long-context LLM inference",
                       "Customer story: how Acme uses our platform", "Claude for Chrome"):
             self.assertFalse(R.model_title(title), title)
 
@@ -78,6 +81,10 @@ class TitleAndReleaseRules(unittest.TestCase):
         self.assertFalse(R.github_release_relevant("openai/openai-python", "v2.3.0", "Bug fixes"))
         self.assertTrue(R.github_release_relevant("deepseek-ai/DeepSeek-V4", "v1.0", "Weights released"))
         self.assertTrue(R.github_release_relevant("QwenLM/Qwen4", "Qwen4", ""))
+        for repo, name, tag in (("mistralai/mistral-vibe", "v3.2.5", "v3.2.5"), ("openai/codex", "rust-v0.180.0-alpha.7", "rust-v0.180.0-alpha.7"),
+                                ("anthropics/claude-code", "v2.1.353", "v2.1.353"), ("MiniMax-AI/OpenAgentCore", "v0.21.0", "v0.21.0"),
+                                ("MoonshotAI/kimi-code-desktop", "Kimi Code Desktop 1.8.0-canary", "1.8.0-canary.1")):
+            self.assertFalse(R.github_release_relevant(repo, name, "Fixes and improvements", tag), repo)
 
     def test_labels_say_what_the_entry_is(self):
         self.assertEqual(R.status_label("Gemini 3.5 Pro Preview", {"changelog"}), "preview רשמי")
@@ -95,6 +102,10 @@ class FamilyAndMerge(unittest.TestCase):
         self.assertEqual(R.family_key("gemini-3.5-flash-preview-12-2026"), "gemini-3.5-flash-12")
         self.assertEqual(R.family_key("DeepSeek-V4 is now available"), "deepseek-v4")
         self.assertEqual(R.family_key("Mistral Large 4 is here"), "mistral-large-4")
+        for size in ("tiny", "small", "large"):
+            self.assertEqual(R.family_key(f"amazon/chronos-3-synth-{size}"), "chronos-3-synth")
+        self.assertEqual(R.family_key("Prime Intellect: INTELLECT-4"), "intellect-4")
+        self.assertEqual(R.family_key("PrimeIntellect/INTELLECT-4-BF16"), "intellect-4")
         self.assertEqual(R.family_key("Introducing Gemini 3.5 Flash: faster"), "gemini-3.5-flash")
 
     def test_mentions_need_a_versioned_key(self):
@@ -118,6 +129,7 @@ class FamilyAndMerge(unittest.TestCase):
         self.assertEqual(merged[0]["url"], "https://qwen.ai/blog?id=qwen4")
         self.assertEqual(merged[0]["extra"]["hf_id"], "Qwen/Qwen4-72B")
         self.assertEqual(len(merged[0]["sources"]), 3)
+        self.assertEqual(merged[0]["name"], "Qwen4")
 
     def test_links_only_to_listed_https_domains(self):
         self.assertTrue(R.host_allowed("https://huggingface.co/Qwen/Qwen4", {"huggingface.co"}))
@@ -175,7 +187,17 @@ class Parsers(unittest.TestCase):
         ]}).encode()
         with patch.object(W, "get", return_value=data):
             rows = W.catalog(("OpenRouter Models", "openrouter", "https://openrouter.ai/api/v1/models", "openrouter.ai"))
-        self.assertEqual([(r["name"], r["url"]) for r in rows], [("Qwen: Qwen4 72B", None)])
+        self.assertEqual([(r["name"], r["url"]) for r in rows], [("Qwen4 72B", None)])
+
+    def test_second_address_is_tried_when_the_first_fails(self):
+        rss = b"<rss><channel><item><title>Introducing Gemma 5</title><link>https://deepmind.google/gemma-5</link><pubDate>Fri, 18 Dec 2026 18:00:00 GMT</pubDate></item></channel></rss>"
+        def fake(url, **_):
+            if "first" in url:
+                raise OSError("down")
+            return rss
+        with patch.object(W, "get", side_effect=fake):
+            rows = W.official(("DeepMind", "feed", ("https://deepmind.google/first.xml", "https://deepmind.google/second.xml"), "deepmind.google", None))
+        self.assertEqual([r["name"] for r in rows], ["Introducing Gemma 5"])
 
     def test_catalog_without_dates_is_reported_not_silent(self):
         with patch.object(W, "get", return_value=b'{"data":[{"id":"x"}]}'):
