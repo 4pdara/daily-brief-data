@@ -13,6 +13,7 @@ recorded and the rest continues. The rules live in model_rules.py.
 """
 import concurrent.futures as cf
 import datetime as d
+import gzip
 import html
 from html.parser import HTMLParser
 import json
@@ -79,6 +80,8 @@ def get(url, accept="*/*", limit=6_000_000, timeout=15):
                     body = f.read(limit + 1)
             if len(body) > limit:
                 raise ValueError("response too large")
+            if body[:2] == b"\x1f\x8b":          # some servers gzip without being asked
+                body = gzip.decompress(body)[:limit]
             return body
         except urlerror.HTTPError as e:
             retry = e.headers.get("Retry-After", "3") if e.headers else "3"

@@ -51,7 +51,6 @@ OFFICIAL = (
     ("ByteDance Seed", "page", "https://seed.bytedance.com/en/blog", "seed.bytedance.com", r"^/en/blog/[^?#]+$"),
     ("Tencent Hunyuan", "page", "https://hunyuan.tencent.com/", "hunyuan.tencent.com", r"^/[^?#]+$"),
     ("Moonshot AI", "page", "https://www.moonshot.ai/", "moonshot.ai", r"^/[^?#]+$"),
-    ("Zhipu AI", "page", ("https://z.ai/blogs", "https://z.ai/research", "https://z.ai/blog"), "z.ai", r"^/(?:blogs?|research)/[a-z0-9-]+/?$"),
     ("MiniMax", "page", "https://www.minimax.io/news", "minimax.io", r"^/news/[a-z0-9-]+/?$"),
     ("Baidu ERNIE", "page", "https://yiyan.baidu.com/blog/", "baidu.com", r"^/blog/[^?#]+$"),
     ("StepFun", "page", "https://www.stepfun.com/", "stepfun.com", r"^/[^?#]+$"),
@@ -59,9 +58,9 @@ OFFICIAL = (
     ("Shanghai AI Laboratory", "page", ("https://www.shlab.org.cn/", "https://www.shlab.org.cn/news/5443279"), "shlab.org.cn", r"^/news/[^?#]+$"),
     # Image, video and music
     ("Runway", "page", "https://runwayml.com/news", "runwayml.com", r"^/(?:news|research)/[a-z0-9-]+/?$"),
-    ("Midjourney", "page", "https://updates.midjourney.com/", "midjourney.com", r"^/[a-z0-9-]+/?$"),
+    ("Midjourney", "feed", "https://updates.midjourney.com/rss/", "midjourney.com", None),
     ("Black Forest Labs", "page", "https://bfl.ai/blog", "bfl.ai", r"^/blog/[a-z0-9-]+/?$"),
-    ("Stability AI", "page", "https://stability.ai/news", "stability.ai", r"^/news/[a-z0-9-]+/?$"),
+    ("Stability AI", "feed", ("https://stability.ai/news?format=rss", "https://stability.ai/news-updates?format=rss"), "stability.ai", None),
     ("Ideogram", "page", "https://ideogram.ai/features", "ideogram.ai", r"^/(?:features|models)/[a-z0-9.-]+/?$"),
     ("Luma AI", "page", "https://lumalabs.ai/news", "lumalabs.ai", r"^/news/[a-z0-9-]+/?$"),
     ("Suno", "page", "https://suno.com/blog", "suno.com", r"^/blog/[a-z0-9-]+/?$"),
@@ -115,7 +114,8 @@ API_CATALOGS = (
 
 # Official changelogs and regional provider release notes (dated entries).
 CHANGELOGS = (
-    ("Gemini API Changelog", "https://ai.google.dev/gemini-api/docs/changelog", "ai.google.dev"),
+    ("Gemini API Changelog", ("https://ai.google.dev/gemini-api/docs/changelog.md.txt", "https://ai.google.dev/gemini-api/docs/changelog"), "ai.google.dev"),
+    ("Zhipu AI (Z.ai release notes)", ("https://docs.z.ai/release-notes/new-released", "https://docs.bigmodel.cn/cn/update/new-releases"), "z.ai"),
     ("OpenAI API Changelog", "https://platform.openai.com/docs/changelog", "platform.openai.com"),
     ("Anthropic Release Notes", "https://docs.claude.com/en/release-notes/overview", "docs.claude.com"),
     ("Mistral Changelog", "https://docs.mistral.ai/getting-started/changelog", "docs.mistral.ai"),
@@ -170,5 +170,5 @@ NOT_SCANNED = (
 # Hugging Face, GitHub, arXiv and the official docs hosts.
 LINK_DOMAINS = frozenset(
     [s[3] for s in OFFICIAL] + [c[2] for c in CHANGELOGS]
-    + ["huggingface.co", "github.com", "arxiv.org"]
+    + ["huggingface.co", "github.com", "arxiv.org", "bigmodel.cn"]
 )

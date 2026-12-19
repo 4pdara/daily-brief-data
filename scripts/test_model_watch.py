@@ -82,7 +82,7 @@ class TitleAndReleaseRules(unittest.TestCase):
         self.assertTrue(R.github_release_relevant("deepseek-ai/DeepSeek-V4", "v1.0", "Weights released"))
         self.assertTrue(R.github_release_relevant("QwenLM/Qwen4", "Qwen4", ""))
         for repo, name, tag in (("mistralai/mistral-vibe", "v3.2.5", "v3.2.5"), ("openai/codex", "rust-v0.180.0-alpha.7", "rust-v0.180.0-alpha.7"),
-                                ("anthropics/claude-code", "v2.1.353", "v2.1.353"), ("MiniMax-AI/OpenAgentCore", "v0.21.0", "v0.21.0"),
+                                ("anthropics/claude-code", "v2.1.353 checkpoints", "v2.1.353"), ("MiniMax-AI/OpenAgentCore", "v0.21.0", "v0.21.0"),
                                 ("MoonshotAI/kimi-code-desktop", "Kimi Code Desktop 1.8.0-canary", "1.8.0-canary.1")):
             self.assertFalse(R.github_release_relevant(repo, name, "Fixes and improvements", tag), repo)
 

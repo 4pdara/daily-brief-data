@@ -263,7 +263,7 @@ def github_release_relevant(repo_name, release_name, body, tag=""):
     if UNSTABLE_TAG.search(f"{tag} {release_name}"):
         return False
     if SDK_REPO.search(repo) or TOOL_REPO.search(repo):
-        return bool(WEIGHTS_TEXT.search(body or "") and FAMILY_RE.search(f"{release_name} {body or ''}"[:400]))
+        return False                      # apps, CLIs and SDKs ship code, not models
     model_repo = FAMILY_RE.search(repo) and re.search(r"\d", repo)
     return bool(model_repo or WEIGHTS_TEXT.search(body or ""))
 
