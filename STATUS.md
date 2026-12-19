@@ -6,6 +6,7 @@
 - Sources that read nothing on the runner (reported in each run log, scan continues):
   - Page needs JavaScript, no dates readable: Qwen (qwen.ai), ByteDance Seed, InternLM, StepFun, Kling AI, Baidu ERNIE, Tencent Hunyuan, Sesame, Zyphra, Volcano Engine Ark. These labs are still covered through their Hugging Face and GitHub organisations.
   - No publication dates on article pages: Allen Institute for AI, Isomorphic Labs, Moonshot AI, Shanghai AI Laboratory.
+  - Midjourney: its updates feed address returns a web page, not a feed.
   - Blocked or rate limited: Perplexity (403), LMArena (403), DeepSWE (connection closed), Physical Intelligence and VentureBeat (429, may pass on other days).
   - Need an API key: Together, Fireworks, Groq, Replicate catalogs.
   - Not scanned: Reuters (no public feed), official X accounts (need a signed-in API).
