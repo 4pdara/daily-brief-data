@@ -1,158 +1,687 @@
 #!/usr/bin/env python3
-"""Read-only model release discovery; no AI, credentials, or website writes."""
+"""Read-only model release discovery across eight layers; no AI, no website writes.
+
+Usage: model_watch.py START END   (ISO times with UTC offset, window up to 3 days)
+Writes model-watch-results.json in the current directory and prints a summary.
+
+Discovery (can create an entry): official announcements, Hugging Face model
+cards by creation date, GitHub releases of official organisations, API
+catalogs and official changelogs. Enrichment only: arXiv/daily papers,
+independent benchmarks (verification), local-run engines and GGUF/MLX uploads,
+news (cross-checking). Every source runs on its own; a failure or block is
+recorded and the rest continues. The rules live in model_rules.py.
+"""
 import concurrent.futures as cf
 import datetime as d
-import email.utils
 import html
 from html.parser import HTMLParser
 import json
+import os
 import pathlib
 import re
+import socket
 import sys
-from urllib import parse, request
+import threading
+import time
+from urllib import error as urlerror, parse, request
 import xml.etree.ElementTree as ET
 
-UTC=d.timezone.utc
-ORGS=("allenai","google","Qwen","nvidia","ideogram-ai","black-forest-labs","mistralai",
-      "microsoft","meta-llama","MiniMaxAI","CohereLabs","deepseek-ai","openai","AmphionLive")
-GITHUB=("black-forest-labs/flux","QwenLM/Qwen3","MiniMax-AI/MiniMax-M4","huggingface/diffusers")
-FEEDS=("https://openai.com/news/rss.xml","https://deepmind.google/blog/rss.xml")
-BFL="https://bfl.ai"
-WEIGHTS=re.compile(r'(\.safetensors|\.gguf|\.pth|\.ckpt|\.onnx|pytorch_model.*\.bin)$',re.I)
-NEWS=re.compile(r'\b(?:gemini|imagen|veo|codex|gpt|magenta|flux|whisper|gemma|weights)\b|\b(?:model|models)\b',re.I)
-WEIGHT_EVENT=re.compile(r'copy checkpoint|(?:upload|release|publish|add).{0,80}(?:safetensors|gguf|checkpoint|weights)',re.I)
-IDEO=re.compile(r'^ideogram-ai/ideogram-(\d+\.\d+)-dev(?:-fp8|-nf4|-comfy)?$',re.I)
-MONTHS="January February March April May June July August September October November December".split()
-START=d.datetime.fromisoformat(sys.argv[1]) if len(sys.argv)>2 else d.datetime.now(UTC)-d.timedelta(days=1)
-END=d.datetime.fromisoformat(sys.argv[2]) if len(sys.argv)>2 else START+d.timedelta(days=1)
-if START.utcoffset() is None or END.utcoffset() is None or not d.timedelta(0)<END-START<=d.timedelta(days=3):
-    raise SystemExit("Explicit UTC offset and window of up to 3 days required")
-def get(u):
-    with request.urlopen(request.Request(u,headers={"User-Agent":"TechWeb-ModelWatch/1.0","Accept":"*/*"}),timeout=12) as f:
-        b=f.read(4_000_001)
-    if len(b)>4_000_000: raise ValueError("response too large")
-    return b
-def at(s):
-    if not s:return None
-    if re.fullmatch(r'\d{4}-\d\d-\d\d',s):
-        return d.datetime.fromisoformat(s).replace(tzinfo=UTC)
-    try:t=d.datetime.fromisoformat(s.replace("Z","+00:00"))
-    except ValueError:
-        try:t=email.utils.parsedate_to_datetime(s)
-        except (TypeError,ValueError):return None
-    if t and t.tzinfo:return t.astimezone(UTC)
-def inside(s):
-    t=at(s)
-    if not t:return False
-    if re.fullmatch(r'\d{4}-\d\d-\d\d',s):
-        return START<=t and t+d.timedelta(days=1)<=END
-    return START<=t<END
-def day_overlaps(s):
-    t=at(s)
-    return bool(t and t<END and t+d.timedelta(days=1)>START)
-def row(name,link,when,kind,organization):
-    p=parse.urlsplit(link)
-    if p.scheme!="https" or not p.hostname:return None
-    return dict(name=html.unescape(name).strip(),url=link,date=when,kind=kind,source=organization)
-def hf(org):
-    res=[]
-    q=parse.urlencode(dict(author=org,limit=28,sort="lastModified",direction=-1,full="true"))
-    items=json.loads(get("https://huggingface.co/api/models?"+q))
-    if not isinstance(items,list):raise ValueError("unexpected Hugging Face response")
-    for m in items:
-        name=m.get("id") or m.get("modelId")
-        created=m.get("createdAt")
-        if not name or not name.lower().startswith(org.lower()+'/'):continue
-        modified=m.get("lastModified")
-        if not (inside(created) or inside(modified)):continue
-        files=[a.get("rfilename","") for a in m.get("siblings",[])]
-        if not any(WEIGHTS.search(a) for a in files):
-            # Some listing responses omit siblings; use the public model endpoint.
-            try:
-                details=json.loads(get("https://huggingface.co/api/models/"+parse.quote(name,safe='/')))
-                files=[x.get("rfilename","") for x in details.get("siblings",[])]
-            except (OSError,ValueError):files=[]
-        if not any(WEIGHTS.search(a) for a in files):continue
-        kind="gguf-repository" if any(f.lower().endswith(".gguf") for f in files) and not any(f.endswith(".safetensors") for f in files) else "weights-repository"
-        link="https://huggingface.co/"+parse.quote(name,safe='/')
-        if inside(created):
-            res.append(row(name,link,created,kind,"Hugging Face / "+org))
+import model_rules as R
+import model_sources as S
+
+UTC = d.timezone.utc
+UA = "Mozilla/5.0 (compatible; TechWeb-ModelWatch/2.0; +https://github.com/4pdara/daily-brief-data)"
+HOST_LIMITS = {"huggingface.co": 4, "api.github.com": 4, "export.arxiv.org": 1}
+BUDGET = float(os.environ.get("MODEL_WATCH_BUDGET", "230"))
+DEADLINE = time.monotonic() + BUDGET
+ATOM = "{http://www.w3.org/2005/Atom}"
+_sems, _sem_lock = {}, threading.Lock()
+
+
+def window(argv):
+    if len(argv) > 2:
+        start, end = d.datetime.fromisoformat(argv[1]), d.datetime.fromisoformat(argv[2])
+    else:
+        end = d.datetime.now(UTC)
+        start = end - d.timedelta(days=1)
+    if start.utcoffset() is None or end.utcoffset() is None or not d.timedelta(0) < end - start <= d.timedelta(days=3):
+        raise SystemExit("Explicit UTC offset and window of up to 3 days required")
+    return start.astimezone(UTC), end.astimezone(UTC)
+
+
+START, END = window(sys.argv) if __name__ == "__main__" else (None, None)
+
+
+# ---------------------------------------------------------------- HTTP ----
+def _sem(host):
+    with _sem_lock:
+        if host not in _sems:
+            _sems[host] = threading.Semaphore(HOST_LIMITS.get(host, 3))
+        return _sems[host]
+
+
+def get(url, accept="*/*", limit=6_000_000, timeout=15):
+    p = parse.urlsplit(url)
+    if p.scheme != "https" or not p.hostname:
+        raise ValueError("https only")
+    headers = {"User-Agent": UA, "Accept": accept, "Accept-Language": "en-US,en;q=0.8"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if p.hostname == "api.github.com":
+        headers["X-GitHub-Api-Version"] = "2022-11-28"
+        if token:
+            headers["Authorization"] = "Bearer " + token
+    for attempt in (0, 1):
+        if time.monotonic() > DEADLINE:
+            raise TimeoutError("scan time budget used")
+        try:
+            with _sem(p.hostname):
+                with request.urlopen(request.Request(url, headers=headers), timeout=timeout) as f:
+                    body = f.read(limit + 1)
+            if len(body) > limit:
+                raise ValueError("response too large")
+            return body
+        except urlerror.HTTPError as e:
+            retry = e.headers.get("Retry-After", "3") if e.headers else "3"
+            if e.code in (429, 500, 502, 503, 504) and attempt == 0:
+                time.sleep(min(int(retry) if str(retry).isdigit() else 3, 10))
+                continue
+            raise
+
+
+def get_json(url, **kw):
+    return json.loads(get(url, accept="application/json", **kw))
+
+
+def reason(ex):
+    if isinstance(ex, urlerror.HTTPError):
+        return {401: "needs API key or sign-in", 403: "blocked (HTTP 403)", 404: "not found (HTTP 404)",
+                429: "rate limited (HTTP 429)"}.get(ex.code, f"HTTP {ex.code}")
+    if isinstance(ex, (TimeoutError, socket.timeout)):
+        return "timeout"
+    if isinstance(ex, urlerror.URLError):
+        return "unreachable"
+    if isinstance(ex, (ET.ParseError, json.JSONDecodeError)):
+        return "unreadable response"
+    return (str(ex) or type(ex).__name__)[:80]
+
+
+def xml(body):
+    if re.search(br"<!\s*(?:DOCTYPE|ENTITY)", body[:4000], re.I):
+        raise ValueError("XML with DOCTYPE refused")
+    return ET.fromstring(body)
+
+
+def clean(s):
+    return " ".join(re.sub(r"[\u202a-\u202e\u2066-\u2069]", "", html.unescape(str(s or ""))).split())
+
+
+def signal(name, kind, url, date, source, domains=None, **extra):
+    name = clean(name)[:160]
+    if not name:
+        return None
+    if url and domains is not None and not R.host_allowed(url, domains):
+        url = None
+    return {"name": name, "kind": kind, "url": url, "date": str(date) if date else None,
+            "source": source, "extra": extra}
+
+
+# ------------------------------------------------------------- parsing ----
+def feed_items(body):
+    root = xml(body)
+    items = []
+    for x in root.iter("item"):
+        items.append((x.findtext("title") or "", (x.findtext("link") or "").strip(),
+                      x.findtext("pubDate") or x.findtext("{http://purl.org/dc/elements/1.1/}date") or ""))
+    for x in root.iter(ATOM + "entry"):
+        link = ""
+        for l in x.findall(ATOM + "link"):
+            if l.get("rel", "alternate") == "alternate":
+                link = l.get("href", "")
+                break
+        items.append((x.findtext(ATOM + "title") or "", link,
+                      x.findtext(ATOM + "published") or x.findtext(ATOM + "updated") or ""))
+    if not items and root.find("channel") is None and root.tag != ATOM + "feed":
+        raise ValueError("not an RSS or Atom feed")
+    return items
+
+
+class PageInfo(HTMLParser):
+    """Title and publication date of one article page."""
+    def __init__(self):
+        super().__init__()
+        self.meta, self.times, self.title, self._in_title = {}, [], [], False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "meta":
+            k = (a.get("property") or a.get("name") or a.get("itemprop") or "").lower()
+            if k and a.get("content"):
+                self.meta.setdefault(k, a["content"])
+        elif tag == "time" and a.get("datetime"):
+            self.times.append(a["datetime"])
+        elif tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title.append(data)
+
+
+PUBLISHED_JSON = re.compile(r'"(?:datePublished|publishedAt|published_at|publishDate|publishedOn|'
+                            r'firstPublishedAt)"\s*:\s*"([^"]{8,40})"')
+
+
+def page_info(body):
+    raw = body.decode("utf-8", "replace")
+    p = PageInfo()
+    p.feed(raw)
+    title = p.meta.get("og:title") or p.meta.get("twitter:title") or clean(" ".join(p.title))
+    for value in (p.meta.get("article:published_time"), p.meta.get("og:published_time"),
+                  p.meta.get("datepublished"), p.meta.get("date"),
+                  *(m.group(1) for m in PUBLISHED_JSON.finditer(raw[:400000])), *p.times):
+        t = R.parse_time(value) if value else None
+        if t is None and value:
+            dates = R.text_dates(value)
+            t = dates[0] if dates else None
+        if t:
+            return clean(title), t
+    return clean(title), None
+
+
+class Links(HTMLParser):
+    """Anchors on a listing page with their text and the text right after them."""
+    def __init__(self):
+        super().__init__()
+        self.links, self.cur, self.depth = [], None, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.cur = [dict(attrs).get("href") or "", [], []]
+            self.links.append(self.cur)
+        elif tag in ("script", "style"):
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.cur = None
+        elif tag in ("script", "style") and self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.depth or not self.links:
+            return
+        if self.cur is not None:
+            self.cur[1].append(data)
+        elif sum(map(len, self.links[-1][2])) < 160:
+            self.links[-1][2].append(data)
+
+
+def html_text(body):
+    raw = body.decode("utf-8", "replace")
+    raw = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", raw)
+    raw = re.sub(r"(?i)<(?:br|/p|/li|/h[1-6]|/div|/tr|/section|/article|h[1-6][^>]*)>", "\n", raw)
+    raw = re.sub(r"<[^>]+>", " ", raw)
+    return "\n".join(clean(line) for line in html.unescape(raw).splitlines() if line.strip())
+
+
+# ------------------------------------------------- discovery: official ----
+def official(src):
+    name, kind, url, domain, path = src
+    if kind == "feed":
+        out = []
+        for title, link, when in feed_items(get(url, accept="application/rss+xml, application/atom+xml, */*")):
+            if R.in_window(when, START, END) and R.model_title(title):
+                out.append(signal(title, "announcement", link, R.parse_time(when), name, [domain]))
+        return out
+    if kind == "sitemap":
+        root = xml(get(url, accept="application/xml"))
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        recent = []
+        for u in root.iter(ns + "url"):
+            loc, mod = (u.findtext(ns + "loc") or "").strip(), R.parse_time(u.findtext(ns + "lastmod"))
+            if not loc or not re.search(path, parse.urlsplit(loc).path) or mod is None:
+                continue
+            mod_day = mod.date() if isinstance(mod, d.datetime) else mod
+            if mod_day >= (START - d.timedelta(days=1)).date():
+                recent.append((str(mod), loc))
+        return articles(name, domain, [loc for _, loc in sorted(recent, reverse=True)[:6]])
+    # Listing page: dates from the listing, else from the newest article pages.
+    body = get(url, accept="text/html")
+    parser = Links()
+    parser.feed(body.decode("utf-8", "replace"))
+    seen, rows = set(), []
+    for href, text, after in parser.links:
+        link = parse.urljoin(url, href.strip())
+        p = parse.urlsplit(link)
+        if not R.host_allowed(link, [domain]) or not re.search(path, p.path) or link.split("#")[0] in seen:
+            continue
+        seen.add(link.split("#")[0])
+        text, after = clean(" ".join(text)), clean(" ".join(after))
+        dates = R.text_dates(text + " " + after)
+        rows.append((link, text, dates[0] if dates else None))
+    if not rows:
+        raise ValueError("no article links (page may need JavaScript)")
+    if any(day for _, _, day in rows):
+        out = []
+        for link, text, day in rows:
+            title = re.sub(r"\s+", " ", re.sub("|".join(p.pattern for p in R.DATE_PATTERNS), " ", text, flags=re.I)).strip()
+            if day and R.in_window(day, START, END) and R.model_title(title):
+                out.append(signal(title[:140], "announcement", link, day, name, [domain]))
+        return out
+    return articles(name, domain, [link for link, _, _ in rows[:5]])
+
+
+def articles(source, domain, links):
+    out, dated = [], 0
+    for link in links:
+        try:
+            title, when = page_info(get(link, accept="text/html"))
+        except (OSError, ValueError) as ex:
+            if isinstance(ex, TimeoutError):
+                raise
+            continue
+        if when is None:
+            continue
+        dated += 1
+        if R.in_window(when, START, END) and R.model_title(title):
+            out.append(signal(title, "announcement", link, when, source, [domain]))
+    if links and not dated:
+        raise ValueError("no publication dates found on article pages")
+    return out
+
+
+# ------------------------------------------------------ discovery: HF ----
+SKIPPED = {}
+_skip_lock = threading.Lock()
+
+
+def skipped(why):
+    with _skip_lock:
+        SKIPPED[why] = SKIPPED.get(why, 0) + 1
+
+
+def hf_files(m):
+    files = [s.get("rfilename", "") for s in m.get("siblings") or []]
+    if not files:
+        try:
+            files = [s.get("rfilename", "") for s in get_json(
+                "https://huggingface.co/api/models/" + parse.quote(m["id"], safe="/")).get("siblings") or []]
+        except (OSError, ValueError):
+            files = []
+    return files
+
+
+def hf_list(query):
+    items = get_json("https://huggingface.co/api/models?" + parse.urlencode(query))
+    if not isinstance(items, list):
+        raise ValueError("unexpected Hugging Face response")
+    return items
+
+
+def hf_new(org):
+    out = []
+    for m in hf_list(dict(author=org, sort="createdAt", direction=-1, limit=25, full="true")):
+        name = m.get("id") or m.get("modelId") or ""
+        if not name.lower().startswith(org.lower() + "/") or not R.in_window(m.get("createdAt"), START, END):
+            continue
+        why = R.hf_exclusion(m, S.HF_ORGS)
+        if why:
+            skipped(why)
+            continue
+        if not any(R.WEIGHT_FILES.search(f) for f in hf_files(m)):
+            skipped("model card without weight files")
+            continue
+        out.append(signal(name, "hf-new", "https://huggingface.co/" + parse.quote(name, safe="/"),
+                          m.get("createdAt"), "Hugging Face / " + org, ["huggingface.co"], hf_id=name))
+    return out
+
+
+def hf_weights(org):
+    out = []
+    for m in hf_list(dict(author=org, sort="lastModified", direction=-1, limit=20, full="true")):
+        name = m.get("id") or ""
+        if not name.lower().startswith(org.lower() + "/") or R.in_window(m.get("createdAt"), START, END):
+            continue
+        if not R.in_window(m.get("lastModified"), START, END) or R.hf_exclusion(m, S.HF_ORGS):
+            continue
+        if not any(R.WEIGHT_FILES.search(f) for f in hf_files(m)):
             continue
         try:
-            commits=json.loads(get("https://huggingface.co/api/models/"+parse.quote(name,safe='/')+"/commits/main"))
-            match=next((x for x in commits if inside(x.get("date")) and WEIGHT_EVENT.search(x.get("title",""))),None)
-            if match:
-                res.append(row(name,link,match["date"],"weight-change","Hugging Face / "+org))
-        except (OSError,ValueError,TypeError):pass
-        family=IDEO.fullmatch(name)
-        if family and m.get("gated"):
-            page=f"https://ideogram.ai/models/{family[1]}-dev/"
-            try:
-                raw=get(page).decode("utf-8","replace")
-                mdate=re.search(r'"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)(?:[^"]*)"',raw)
-                if mdate and day_overlaps(mdate[1]):
-                    res.append(row(f"Ideogram {family[1]} Dev",page,mdate[1],"publisher-date-only","Ideogram"))
-            except (OSError,ValueError):pass
-    return res
-def github(repo):
-    rows=json.loads(get("https://api.github.com/repos/"+repo+"/releases?per_page=8"))
-    return [row(x.get("name") or x["tag_name"],x["html_url"],x["published_at"],
-                "github-prerelease" if x.get("prerelease") else "github-release","GitHub / "+repo)
-            for x in rows if not x.get("draft") and inside(x.get("published_at"))]
-def feed(u):
-    raw=get(u)
-    if re.search(br'<!\s*(DOCTYPE|ENTITY)',raw,re.I):raise ValueError("unsafe XML")
-    root=ET.fromstring(raw);res=[]
-    for x in root.findall("./channel/item"):
-        t=x.findtext("pubDate"); name=x.findtext("title","")
-        if inside(t) and NEWS.search(name):
-            res.append(row(name,x.findtext("link",""),t,"publisher-announcement",parse.urlsplit(u).hostname))
-    if not root.findall("./channel/item"):raise ValueError("empty or non-RSS feed")
-    return res
-class Cards(HTMLParser):
-    def __init__(self):
-        super().__init__(); self.links=[]; self.active=None
-    def handle_starttag(self,tag,attrs):
-        if tag!="a":return
-        href=dict(attrs).get("href","")
-        if re.fullmatch(r'(/blog/[a-z0-9-]+/?|https://bfl\.ai/blog/[a-z0-9-]+/?)',href):
-            self.active=[parse.urljoin(BFL,href),[]]
-    def handle_data(self,s):
-        if self.active:self.active[1].append(s)
-    def handle_endtag(self,t):
-        if t=="a" and self.active:
-            self.links.append((self.active[0]," ".join(self.active[1]).strip()))
-            self.active=None
-def bfl(_):
-    extractor=Cards();extractor.feed(get(BFL+"/blog").decode("utf-8","replace"))
-    if not extractor.links:raise ValueError("blog links missing")
-    result=[]
-    unique=set()
-    rx=r'('+'|'.join(MONTHS)+r')\s+(\d{1,2}),\s+(20\d{2})'
-    for link,title in extractor.links:
-        m=re.search(rx,title)
-        if not m or not NEWS.search(title) or link in unique:continue
-        day=f"{m[3]}-{MONTHS.index(m[1])+1:02d}-{int(m[2]):02d}"
-        if day_overlaps(day):
-            result.append(row(re.sub(rx,'',title),link,day,"publisher-announcement" if inside(day) else "publisher-date-only","Black Forest Labs"))
-            unique.add(link)
-    if not any(re.search(rx,title) for _,title in extractor.links):raise ValueError("dates not found in blog cards")
-    return result
-def run():
-    jobs=[(hf,x) for x in ORGS]+[(github,x) for x in GITHUB]+[(feed,u) for u in FEEDS]+[(bfl,BFL)]
-    done=[];errors=[];found={}
-    with cf.ThreadPoolExecutor(max_workers=10) as pool:
-        fs={pool.submit(fn,arg):arg for fn,arg in jobs}
-        for job in cf.as_completed(fs):
-            arg=fs[job]
-            try:
-                for x in job.result():
-                    if x:found[x["url"]]=x
-                done.append(arg)
-            except (OSError,ValueError,KeyError,TypeError,ET.ParseError) as ex:
-                errors.append(f'{arg}: {type(ex).__name__}')
-    final=dict(start=START.isoformat(),end=END.isoformat(),sourcesOK=sorted(done),sourceFailures=sorted(errors),candidates=sorted(found.values(),key=lambda x:(x["date"],x["name"]),reverse=True))
-    pathlib.Path("model-watch-results.json").write_text(json.dumps(final,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    print(json.dumps(final,ensure_ascii=False,indent=2))
-    if not done:raise SystemExit(1)
-if __name__=="__main__":run()
+            commits = get_json("https://huggingface.co/api/models/" + parse.quote(name, safe="/") + "/commits/main")
+        except (OSError, ValueError):
+            continue
+        hit = next((c for c in commits if R.in_window(c.get("date"), START, END)
+                    and R.WEIGHT_EVENT.search(c.get("title", ""))), None)
+        if hit:
+            out.append(signal(name, "hf-weights", "https://huggingface.co/" + parse.quote(name, safe="/"),
+                              hit["date"], "Hugging Face / " + org, ["huggingface.co"], hf_id=name))
+    return out
+
+
+def hf_trending(_):
+    out = []
+    for m in hf_list(dict(sort="trendingScore", direction=-1, limit=80, full="true")):
+        name = m.get("id") or ""
+        if "/" not in name or not R.in_window(m.get("createdAt"), START, END):
+            continue
+        why = R.hf_exclusion(m, S.HF_ORGS, unlisted_min_likes=40)
+        if why:
+            skipped(why)
+            continue
+        if any(R.WEIGHT_FILES.search(f) for f in hf_files(m)):
+            out.append(signal(name, "hf-new", "https://huggingface.co/" + parse.quote(name, safe="/"),
+                              m.get("createdAt"), "Hugging Face Trending", ["huggingface.co"], hf_id=name))
+    return out
+
+
+# --------------------------------------------------- discovery: GitHub ----
+NEW_REPOS = []
+
+
+def gh_org(org):
+    out = []
+    repos = get_json(f"https://api.github.com/users/{org}/repos?sort=pushed&direction=desc&per_page=15&type=owner")
+    if not isinstance(repos, list):
+        raise ValueError("unexpected GitHub response")
+    for r in repos:
+        if r.get("fork") or r.get("archived"):
+            continue
+        if R.in_window(r.get("created_at"), START, END):
+            NEW_REPOS.append((r["full_name"], f"{r['name']} {r.get('description') or ''}", r["html_url"]))
+        pushed = R.parse_time(r.get("pushed_at"))
+        if not isinstance(pushed, d.datetime) or pushed < START:
+            continue
+        for rel in get_json(f"https://api.github.com/repos/{r['full_name']}/releases?per_page=6"):
+            if rel.get("draft") or not R.in_window(rel.get("published_at"), START, END):
+                continue
+            title = rel.get("name") or rel.get("tag_name") or ""
+            if not R.github_release_relevant(r["full_name"], title, rel.get("body")):
+                skipped("code release without a model")
+                continue
+            label = title if R.FAMILY_RE.search(title) else f"{r['name']} {rel.get('tag_name', '')}"
+            out.append(signal(label, "github-release", rel.get("html_url"), rel["published_at"],
+                              "GitHub / " + org, ["github.com"],
+                              prerelease=bool(rel.get("prerelease"))))
+    return out
+
+
+# ------------------------------------------------ discovery: API layer ----
+def catalog(src):
+    name, kind, url, domain = src
+    data = get_json(url)
+    rows = data.get("data") if isinstance(data, dict) else data
+    if isinstance(data, dict) and rows is None:
+        rows = next((v for v in data.values() if isinstance(v, list)), None)
+    if not isinstance(rows, list):
+        raise ValueError("unexpected catalog response")
+    out, dated = [], 0
+    for m in rows:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("endpoint_id") or "")
+        if mid.startswith("openrouter/") or mid.endswith((":free", ":extended", ":beta", ":thinking")):
+            continue
+        when = next((m[k] for k in ("created", "created_at", "createdAt", "release_date", "date") if m.get(k)), None)
+        if when is None and isinstance(m.get("metadata"), dict):
+            when = m["metadata"].get("created_at") or m["metadata"].get("date")
+        if when is None:
+            continue
+        dated += 1
+        if R.in_window(when, START, END):
+            title = m.get("name") or m.get("display_name") or m.get("title") or mid
+            # A catalog page is not an official source, so no link is kept.
+            out.append(signal(title, "api-catalog", None, R.parse_time(when), name, catalog_id=mid))
+    if not dated:
+        raise ValueError("catalog lists no creation dates")
+    return out
+
+
+def changelog(src):
+    name, url, domain = src
+    entries = R.changelog_entries(html_text(get(url, accept="text/html")))
+    if not entries:
+        raise ValueError("no dated entries (page may need JavaScript)")
+    out = []
+    for day, text in entries:
+        if R.in_window(day, START, END):
+            for model in R.changelog_models(text):
+                out.append(signal(model, "changelog", url, day, name, [domain]))
+    return out
+
+
+# ------------------------------------------------- enrichment sources ----
+TEXTS = []          # (layer, source, text, url)
+_text_lock = threading.Lock()
+
+
+def add_text(layer, source, text, url=None):
+    with _text_lock:
+        TEXTS.append((layer, source, text, url))
+
+
+def arxiv(_):
+    q = " OR ".join("cat:" + c for c in S.ARXIV_CATEGORIES)
+    url = "https://export.arxiv.org/api/query?" + parse.urlencode(
+        dict(search_query=q, sortBy="submittedDate", sortOrder="descending", max_results=300))
+    root = xml(get(url, accept="application/atom+xml"))
+    n = 0
+    for e in root.iter(ATOM + "entry"):
+        if R.in_window(e.findtext(ATOM + "published"), START - d.timedelta(days=1), END):
+            link = (e.findtext(ATOM + "id") or "").replace("http://", "https://")
+            add_text("paper", "arXiv", clean(e.findtext(ATOM + "title")) + " " + clean(e.findtext(ATOM + "summary"))[:400], link)
+            n += 1
+    return n
+
+
+def daily_papers(_):
+    n = 0
+    for day in sorted({START.astimezone(R.ISRAEL).date(), END.astimezone(R.ISRAEL).date()}):
+        for p in get_json(f"https://huggingface.co/api/daily_papers?date={day.isoformat()}"):
+            paper = p.get("paper") or {}
+            if paper.get("id"):
+                add_text("paper", "HF Daily Papers", f"{paper.get('title', '')} {paper.get('summary', '')[:400]}",
+                         "https://huggingface.co/papers/" + parse.quote(paper["id"]))
+                n += 1
+    return n
+
+
+def news(src):
+    name, url = src
+    n = 0
+    for title, link, when in feed_items(get(url, accept="application/rss+xml, */*")):
+        if R.in_window(when, START - d.timedelta(hours=12), END + d.timedelta(hours=2)):
+            add_text("news", name, title)
+            n += 1
+    return n
+
+
+def bench(src):
+    name, url = src
+    add_text("bench", name, html_text(get(url, accept="text/html")))
+    return 1
+
+
+def engine(repo):
+    n = 0
+    for rel in get_json(f"https://api.github.com/repos/{repo}/releases?per_page=10"):
+        if R.in_window(rel.get("published_at"), START - d.timedelta(days=2), END + d.timedelta(hours=2)):
+            add_text("local", repo.split("/")[-1], f"{rel.get('name', '')} {(rel.get('body') or '')[:6000]}")
+            n += 1
+    return n
+
+
+def local_page(src):
+    name, url = src
+    add_text("local", name, html_text(get(url, accept="text/html")))
+    return 1
+
+
+def quant_uploads(key):
+    found = {"gguf": set(), "mlx": set()}
+    for m in hf_list(dict(search=key, sort="createdAt", direction=-1, limit=60)):
+        mid = m.get("id") or ""
+        author = mid.split("/")[0]
+        if not R.text_mentions(key, mid.split("/")[-1]):
+            continue
+        if author == S.MLX_UPLOADER:
+            found["mlx"].add(author)
+        elif author in S.GGUF_UPLOADERS or ("gguf" in mid.lower() and author.lower() in {o.lower() for o in S.HF_ORGS}):
+            found["gguf"].add(author)
+    return {k: sorted(v) for k, v in found.items()}
+
+
+def hf_card(hf_id):
+    """Facts from the model card itself: size, context, MoE, license, architecture."""
+    info = get_json("https://huggingface.co/api/models/" + parse.quote(hf_id, safe="/"))
+    facts = {}
+    total = (info.get("safetensors") or {}).get("total")
+    if total:
+        facts["params"] = total
+    m = re.search(r"(\d+(?:\.\d+)?)b-a(\d+(?:\.\d+)?)b", hf_id.lower())
+    if m:
+        facts["active"] = m.group(2) + "B"
+    lic = (info.get("cardData") or {}).get("license") or next(
+        (t.split(":", 1)[1] for t in info.get("tags") or [] if str(t).startswith("license:")), None)
+    if lic:
+        facts["license"] = str(lic)[:40]
+    facts["gated"] = bool(info.get("gated"))
+    try:
+        cfg = get_json(f"https://huggingface.co/{parse.quote(hf_id, safe='/')}/resolve/main/config.json", limit=400_000)
+    except (OSError, ValueError):
+        cfg = {}
+    text_cfg = cfg.get("text_config") if isinstance(cfg.get("text_config"), dict) else {}
+    for c in (cfg, text_cfg):
+        ctx = c.get("max_position_embeddings") or c.get("max_sequence_length") or c.get("seq_length")
+        if ctx and "context" not in facts:
+            facts["context"] = ctx
+        experts = c.get("num_experts") or c.get("n_routed_experts") or c.get("num_local_experts")
+        per_tok = c.get("num_experts_per_tok") or c.get("moe_topk") or c.get("num_activated_experts")
+        if experts and per_tok and "moe" not in facts:
+            facts["moe"] = [per_tok, experts]
+    arch = (cfg.get("architectures") or [None])[0]
+    if arch:
+        facts["arch"] = str(arch)[:40]
+    return facts
+
+
+# --------------------------------------------------------------- runner ----
+def run_jobs(jobs, layer_of, results, cap=None):
+    remaining = max(5.0, DEADLINE - time.monotonic())
+    if cap:
+        remaining = min(remaining, cap)
+    pool = cf.ThreadPoolExecutor(max_workers=16)
+    futures = {pool.submit(fn, arg): (label, fn) for fn, arg, label in jobs}
+    done, pending = cf.wait(futures, timeout=remaining)
+    signals = []
+    for f in done:
+        label, fn = futures[f]
+        try:
+            value = f.result()
+            found = len([x for x in value if x]) if isinstance(value, list) else value
+            if isinstance(value, list):
+                signals += [x for x in value if x]
+            results.append(dict(name=label, layer=layer_of(fn), ok=True, found=found))
+        except Exception as ex:  # one source never stops the scan
+            results.append(dict(name=label, layer=layer_of(fn), ok=False, detail=reason(ex)))
+    for f in pending:
+        label, fn = futures[f]
+        results.append(dict(name=label, layer=layer_of(fn), ok=False, detail="timeout"))
+    pool.shutdown(wait=False, cancel_futures=True)
+    return signals
+
+
+LAYER = {official: "official", hf_new: "hf", hf_weights: "hf", hf_trending: "hf", gh_org: "github",
+         catalog: "api", changelog: "api", arxiv: "papers", daily_papers: "papers", news: "news",
+         bench: "bench", engine: "local", local_page: "local", quant_uploads: "local", hf_card: "hf"}
+
+
+def enrich(candidates, sources):
+    if not candidates:
+        return
+    top = candidates[:10]
+    jobs = [(bench, b, b[0]) for b in S.BENCHMARKS]
+    jobs += [(engine, r, "GitHub / " + r) for r in S.LOCAL_ENGINES]
+    jobs += [(local_page, ("Ollama Library", S.OLLAMA_LIBRARY), "Ollama Library"),
+             (local_page, ("LM Studio", S.LMSTUDIO_MODELS), "LM Studio")]
+    run_jobs(jobs, LAYER.get, sources)
+    # Per-model checks: model-card facts and GGUF/MLX uploads.
+    per = {}
+    pool = cf.ThreadPoolExecutor(max_workers=8)
+    for c in top:
+        hf_id = c["extra"].get("hf_id")
+        if hf_id:
+            per[pool.submit(hf_card, hf_id)] = (c, "card")
+        if R.text_mentions(c["key"], c["key"]):
+            per[pool.submit(quant_uploads, c["key"])] = (c, "quant")
+    done, _ = cf.wait(per, timeout=max(5.0, DEADLINE - time.monotonic()))
+    for f in done:
+        c, what = per[f]
+        try:
+            c[what] = f.result()
+        except Exception:  # card facts are optional
+            pass
+    pool.shutdown(wait=False, cancel_futures=True)
+    for c in candidates:
+        key = c["key"]
+        hits = {"paper": [], "bench": [], "local": [], "news": []}
+        for layer, source, text, url in TEXTS:
+            if R.text_mentions(key, text):
+                hits[layer].append((source, url))
+        paper = next(((s, u) for s, u in hits["paper"] if u and R.host_allowed(u, ["arxiv.org", "huggingface.co"])), None)
+        c["paper"] = list(paper) if paper else None
+        c["bench"] = sorted({s for s, _ in hits["bench"]})
+        c["local"] = sorted({s for s, _ in hits["local"]})
+        c["news"] = sorted({s for s, _ in hits["news"]})
+        c["new_repo"] = next((u for full, text, u in NEW_REPOS if R.text_mentions(key, text)), None)
+
+
+def scan():
+    sources = []
+    jobs = [(official, s, s[0]) for s in S.OFFICIAL]
+    jobs += [(hf_new, o, "Hugging Face / " + o) for o in S.HF_ORGS]
+    jobs += [(hf_weights, o, "Hugging Face weights / " + o) for o in S.HF_WEIGHT_ORGS]
+    jobs += [(hf_trending, None, "Hugging Face Trending")]
+    jobs += [(gh_org, o, "GitHub / " + o) for o in S.GITHUB_ORGS]
+    jobs += [(catalog, c, c[0]) for c in S.API_CATALOGS]
+    jobs += [(changelog, c, c[0]) for c in S.CHANGELOGS]
+    jobs += [(arxiv, None, "arXiv"), (daily_papers, None, "Hugging Face Daily Papers")]
+    jobs += [(news, n, n[0]) for n in S.NEWS]
+    signals = run_jobs(jobs, LAYER.get, sources, cap=BUDGET * 0.65)
+    candidates = R.merge(signals)
+    enrich(candidates, sources)
+    for name, why in S.NOT_SCANNED:
+        sources.append(dict(name=name, layer="news", ok=False, detail=why))
+    sources.sort(key=lambda s: (s["layer"], s["name"]))
+    return dict(
+        start=START.isoformat(), end=END.isoformat(), candidates=candidates, sources=sources,
+        skipped=dict(sorted(SKIPPED.items())),
+        sourcesOK=[s["name"] for s in sources if s["ok"]],
+        sourceFailures=[f"{s['name']}: {s.get('detail')}" for s in sources if not s["ok"]],
+    )
+
+
+def main():
+    result = scan()
+    pathlib.Path("model-watch-results.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+    ok = len(result["sourcesOK"])
+    print(f"Window {result['start']} to {result['end']}: {ok} sources read, "
+          f"{len(result['sourceFailures'])} unavailable, {len(result['candidates'])} model entries.")
+    for layer in ("official", "hf", "github", "api", "papers", "bench", "local", "news"):
+        rows = [s for s in result["sources"] if s["layer"] == layer]
+        bad = [f"{s['name']} ({s.get('detail')})" for s in rows if not s["ok"]]
+        print(f"  {layer}: {len(rows) - len(bad)}/{len(rows)} read" + (f"; unavailable: {'; '.join(bad)}" if bad else ""))
+    for c in result["candidates"]:
+        print(f"  * {c['name']} [{', '.join(c['kinds'])}] from {', '.join(c['sources'])}")
+    if result["skipped"]:
+        print("  skipped:", ", ".join(f"{k} {v}" for k, v in result["skipped"].items()))
+    if not ok:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

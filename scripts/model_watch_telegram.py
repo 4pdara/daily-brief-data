@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 from telegram_brief import isolate_text, rtl_lines
 from hebrew_headlines_telegram import site_link
+from model_rules import host_allowed
+from model_sources import LINK_DOMAINS
 
 ZONE=ZoneInfo("Asia/Jerusalem")
 UTC=dt.timezone.utc
@@ -25,18 +27,16 @@ FEEDS=(
     ("nVision AI","https://nvision.me/rss.xml"),
     ("זירת AI","https://ziratai.org/api/rss/news"),
 )
-SIGNAL={
-    "publisher-date-only":"הכרזה עם תאריך, ללא שעת שחרור מאומתת",
-    "publisher-announcement":"הכרזה של המפרסם",
-    "weight-change":"עדכון משקולות",
-    "weights-repository":"מאגר משקולות חדש; מועד שחרור ציבורי לא אומת",
-    "gguf-repository":"מאגר GGUF",
-    "github-prerelease":"גרסת ניסיון ב-GitHub",
-}
 NEWS_RE=re.compile(r'\b(?:AI|LLM|GPT|Gemini|Claude|Ideogram|Flux|Hugging Face|GGUF|Mistral|Nano Banana|HappyWan|Meta)\b|בינה מלאכותית|מודל|משקולות|נאנו בננה',re.I)
 EXCLUDE=re.compile(r'ניצול חולש|פירוט מתקפה|חולשת יום אפס|הכנת נשק|ייצור נשק',re.I)
-HOSTS={'huggingface.co','github.com','bfl.ai','ideogram.ai','openai.com','deepmind.google',
-       'newsai.co.il','nvision.me','ziratai.org','www.newsai.co.il','www.nvision.me','www.ziratai.org'}
+HEBREW_HOSTS=('newsai.co.il','nvision.me','ziratai.org')
+KIND_SHORT={"announcement":"הכרזה רשמית","hf-new":"כרטיס מודל ב-Hugging Face","hf-weights":"משקולות חדשות ב-Hugging Face",
+            "github-release":"release ב-GitHub","api-catalog":"קטלוג API","changelog":"יומן שינויים רשמי"}
+SKIP_TEXT={"quantization only":"quantization","adapter or LoRA":"LoRA","merge":"merge","community fine-tune":"fine-tune קהילתי",
+           "adapter, merge or community variant":"גרסה קהילתית","not an official organisation":"לא מארגון רשמי",
+           "model card without weight files":"כרטיס בלי משקולות","code release without a model":"release של קוד בלי מודל","dataset":"dataset"}
+MAX_MODELS=8
+LIMIT=3900
 
 def clean(s):
     return ' '.join(re.sub(r'[\u202a-\u202e\u2066-\u2069]','',html.unescape(str(s or ''))).split())
@@ -46,12 +46,9 @@ def key(s):
         frag=re.search(r'\b'+k+r'(?:[ -]\d+(?:\.\d+)*)?',s)
         if frag:return frag.group()
     return ' '.join(re.findall(r'\w+',s))
-def safe(u):
-    try:
-        x=urlsplit(u)
-        return isinstance(u,str) and len(u)<1200 and x.scheme=='https' and x.hostname in HOSTS and not x.username and not x.password
-    except (TypeError,ValueError,AttributeError):
-        return False
+def safe(u, domains=None):
+    """https link to an official source (announcement, model card, repo, docs) or a Hebrew news site."""
+    return host_allowed(u, domains if domains is not None else LINK_DOMAINS | set(HEBREW_HOSTS))
 def feed(worker, start, end):
     label, u=worker
     try:
@@ -77,53 +74,104 @@ def feed(worker, start, end):
 def models(start,end):
     with tempfile.TemporaryDirectory() as t:
         p=subprocess.run([sys.executable,str(PILOT),start.isoformat(),end.isoformat()],cwd=t,
-                         capture_output=True,text=True,timeout=150)
+                         capture_output=True,text=True,timeout=330)
+        print(p.stdout[-6000:])
         if p.returncode:raise RuntimeError('Model source scan failed')
         result=json.loads((Path(t)/"model-watch-results.json").read_text(encoding="utf-8"))
     return result
+def human(n):
+    try:n=float(n)
+    except (TypeError,ValueError):return None
+    for div,unit in ((1e12,"T"),(1e9,"B"),(1e6,"M")):
+        if n>=div:return f"{n/div:.1f}".rstrip("0").rstrip(".")+unit
+    return None
+def card_text(card):
+    if not card:return []
+    out=[]
+    if human(card.get("params")):out.append(f"{isolate_text(human(card['params']))} פרמטרים")
+    if card.get("active"):out.append(f"{isolate_text(card['active'])} פעילים")
+    if isinstance(card.get("moe"),list) and len(card["moe"])==2:
+        out.append(f"{isolate_text('MoE')}: {isolate_text(str(card['moe'][0]))} מתוך {isolate_text(str(card['moe'][1]))} מומחים")
+    ctx=card.get("context")
+    if isinstance(ctx,int) and ctx>=1024:out.append(f"הקשר {isolate_text(str(round(ctx/1024))+'K')}")
+    if card.get("license"):out.append(f"רישיון {isolate_text(card['license'])}")
+    if card.get("gated"):out.append("גישה בבקשה")
+    return out
+def model_lines(c):
+    esc=html.escape
+    title=clean(c.get("name"))[:110]
+    url=c.get("url")
+    head=f'<a href="{esc(url,quote=True)}">{isolate_text(title)}</a>' if url and safe(url) else isolate_text(title)
+    lines=[f"• {head} · {esc(c.get('status',''))}"]
+    kinds=[KIND_SHORT[k] for k in c.get("kinds",[]) if k in KIND_SHORT]
+    details=["מקור: "+" + ".join(kinds)] if kinds else []
+    details+=card_text(c.get("card"))
+    paper=c.get("paper")
+    if paper and len(paper)==2 and safe(paper[1],{"arxiv.org","huggingface.co"}):
+        details.append(f'<a href="{esc(paper[1],quote=True)}">דוח טכני</a> ({isolate_text(paper[0])})')
+    quant=c.get("quant") or {}
+    local=[]
+    if quant.get("gguf"):local.append("GGUF: "+", ".join(quant["gguf"][:3]))
+    if quant.get("mlx"):local.append("MLX")
+    local+=list(c.get("local") or [])[:3]
+    if local:details.append(f"הרצה מקומית: {isolate_text('; '.join(local))} (קבצים קיימים, הרצה לא נבדקה)")
+    if c.get("bench"):details.append("בדיקה עצמאית: "+isolate_text(", ".join(c["bench"][:3])))
+    if c.get("news"):details.append("דווח גם ב: "+isolate_text(", ".join(c["news"][:3])))
+    if details:lines.append("↳ "+" · ".join(details))
+    return lines
 def fmt(data, articles, failed, test, start, end):
     esc=html.escape
     date=end.astimezone(ZONE)
     short_date=isolate_text(date.strftime("%d.%m.%Y"))
     range_text=isolate_text(f"{start.astimezone(ZONE):%d.%m %H:%M}–{date:%d.%m %H:%M}")
-    lines=[f"<b>מעקב מודלי {isolate_text('AI')} | {short_date}</b>"+(" · הודעת ניסיון" if test else ""),
-           f"חלון בדיקה: {range_text}, שעון ישראל.",
-           "", "<b>מה אותר במקורות הרשמיים</b>"]
-    seen=set();n=0
-    for x in data.get('candidates',[]):
-        title=clean(x.get('name')); kind=x.get("kind");url=x.get("url")
-        # A code release is not automatically a model.
-        if kind not in SIGNAL or not title or not safe(url) or EXCLUDE.search(title):continue
-        if kind=="publisher-date-only" and x.get("date")!=start.astimezone(ZONE).date().isoformat():
-            continue
-        unique=key(title)
-        if unique in seen:continue
-        seen.add(unique)
-        lines.append(f'• <a href="{esc(url,quote=True)}">{isolate_text(title[:125])}</a> · {SIGNAL[kind]}')
-        n+=1
-        if n==4:break
-    if n==0:lines.append("לא אותר עדכון מודל מתאים במקורות שנבדקו.")
-    lines+=["","<b>כותרות ממקורות בעברית</b>"]
+    head=[f"<b>מעקב מודלי {isolate_text('AI')} | {short_date}</b>"+(" · הודעת ניסיון" if test else ""),
+          f"חלון בדיקה: {range_text}, שעון ישראל.",
+          "", "<b>מודלים עם תאריך שחרור רשמי בחלון</b>"]
+    models=[]
+    for c in data.get('candidates',[]):
+        if not clean(c.get('name')) or EXCLUDE.search(clean(c.get('name'))):continue
+        if not set(c.get("kinds",[]))&set(KIND_SHORT):continue
+        models.append(model_lines(c))
+    lines_h=["","<b>כותרות ממקורות בעברית</b>"]
     h=0;seen=set()
     for _,title,url,label in sorted(articles,reverse=True):
         unique=key(title)
         if unique in seen:continue
         seen.add(unique)
-        lines.append(f'• <a href="{esc(url,quote=True)}">{isolate_text(title[:165])}</a> · {isolate_text(label)}')
+        lines_h.append(f'• <a href="{esc(url,quote=True)}">{isolate_text(title[:165])}</a> · {isolate_text(label)}')
         h+=1
         if h==4:break
-    if h==0:lines.append("לא נמצאו כותרות מתאימות בפידים שנבדקו.")
+    if h==0:lines_h.append("לא נמצאו כותרות מתאימות בפידים שנבדקו.")
+    sources=data.get("sources") or []
+    total=len(sources) or len(data.get("sourcesOK",[]))+len(data.get("sourceFailures",[]))
+    ok=len(data.get("sourcesOK",[]))
+    foot=[""]
+    if total:
+        foot.append(f"נבדקו {isolate_text(str(ok))} מתוך {isolate_text(str(total))} מקורות: הכרזות, {isolate_text('Hugging Face')}, {isolate_text('GitHub')}, קטלוגי {isolate_text('API')}, מאמרים, בנצ'מרקים, הרצה מקומית וחדשות.")
+    skipped=data.get("skipped") or {}
+    if skipped:
+        parts=sorted({SKIP_TEXT.get(k,k) for k in skipped})
+        foot.append(f"סוננו {isolate_text(str(sum(skipped.values())))} פריטים ({esc(', '.join(parts))}).")
     if failed or data.get("sourceFailures"):
-        lines+=["","חלק מהמקורות לא היו זמינים; הכיסוי חלקי."]
-    lines+=["","איתור אוטומטי ללא מודל AI. זו רשימת עדכונים, לא אימות מלא של שחרור או ביצועים.",
-            *([f'<a href="{esc(site_link()+"/",quote=True)}">יומן המודלים של Tech-web</a>'] if site_link() else [])]
-    return rtl_lines("\n".join(lines)), n, h
+        foot.append("חלק מהמקורות לא היו זמינים; הכיסוי חלקי.")
+    foot+=["אין כאן נתוני ביצועים של יצרנים. \"בדיקה עצמאית\" = שם המודל מופיע בטבלת בנצ'מרק חיצונית. קישורים רק למקור רשמי.",
+           *([f'<a href="{esc(site_link()+"/",quote=True)}">יומן המודלים של Tech-web</a>'] if site_link() else [])]
+    for count in range(min(len(models),MAX_MODELS),-1,-1):
+        body=list(head)
+        for m in models[:count]:body+=m
+        if count==0:body.append("לא אותר מודל עם תאריך שחרור רשמי בחלון הזה.")
+        if len(models)>count:body.append(f"ועוד {isolate_text(str(len(models)-count))} פריטים ביומן הריצה.")
+        text=rtl_lines("\n".join(body+lines_h+foot))
+        if len(text)<=LIMIT:return text,count,h
+    return text,0,h
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else ""
     test=mode=="--test"
     if mode not in ("","--test"):return 1
-    end=(dt.datetime(2026,12,10,8,tzinfo=ZONE) if test
-         else dt.datetime.now(ZONE).replace(hour=8,minute=0,second=0,microsecond=0))
+    # Tests use the same latest 08:00-08:00 window as the daily digest, labelled as a test.
+    now=dt.datetime.now(ZONE)
+    end=now.replace(hour=8,minute=0,second=0,microsecond=0)
+    if end>now:end-=dt.timedelta(days=1)
     end=end.astimezone(UTC);start=end-dt.timedelta(hours=24)
     token=os.environ.get('TELEGRAM_BOT_TOKEN','').strip()
     chat=os.environ.get('TELEGRAM_CHAT_ID','').strip()

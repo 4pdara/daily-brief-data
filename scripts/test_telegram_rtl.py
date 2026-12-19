@@ -39,7 +39,7 @@ class TestTelegramRTL(unittest.TestCase):
         self.assertIn(link,p.links)
     def test_models(self):
         url="https://bfl.ai/blog/flux-3-1-video"
-        d={"candidates":[{"name":"FLUX 3.1 Video","kind":"weight-change","url":url}]}
+        d={"candidates":[{"name":"FLUX 3.1 Video","kinds":["announcement"],"status":"מודל או גרסה חדשה","url":url}]}
         msg,n,h=fmt(d,[(STAMP,"עדכון בעברית", "https://newsai.co.il/launch", "NewsAI")],0,False,STAMP-timedelta(days=1),STAMP)
         p,s=self.check_rtl(msg)
         self.assertEqual((n,h),(1,1))

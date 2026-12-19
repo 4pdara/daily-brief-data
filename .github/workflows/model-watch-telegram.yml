@@ -1,12 +1,20 @@
 # Pushes to this workflow send one labeled test. Scheduled and dispatched runs send the
 # regular model digest once per brief day (08:00 to 08:00 Israel time). GitHub's schedule
 # here fires hours late or not at all, so an external cron also dispatches this workflow.
+# A manual run can pick "test" (labeled message, does not count as the day's digest) or
+# "dry-run" (scan all sources and print the result, nothing is sent).
 name: Send model watch to Telegram (no AI)
 on:
   schedule:
     - cron: "45 8 * * *"
       timezone: Asia/Jerusalem
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily = the day's digest (once per day); test = labeled test message; dry-run = scan only, no Telegram"
+        type: choice
+        options: [daily, test, dry-run]
+        default: daily
   push:
     branches: [main]
     paths: ['.github/workflows/model-watch-telegram.yml']
@@ -23,33 +31,38 @@ jobs:
   send:
     if: github.repository == '4pdara/daily-brief-data' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Validate digest format without contacting Telegram
-        run: |
-          python3 -m py_compile scripts/model_watch.py scripts/model_watch_telegram.py
-          PYTHONPATH=scripts python3 - <<'PY'
-          import datetime as dt
-          import model_watch_telegram as m
-          t=dt.datetime(2026,12,10,6,tzinfo=dt.timezone.utc)
-          d={"candidates":[{"name":"No HTML injection <one>", "url":"https://bfl.ai/blog/item", "kind":"weight-change"}]}
-          a=[(t,"מודל בעברית", "https://newsai.co.il/example", "NewsAI")]
-          s,n,h=m.fmt(d,a,0,True,t-dt.timedelta(days=1),t)
-          assert (n,h)==(1,1) and '&lt;one&gt;' in s and 'הודעת ניסיון' in s
-          assert not m.safe('http://newsai.co.il/example') and not m.safe('https://newsai.co.il.evil.example/x')
-          PY
+      - name: Test filters and digest format without contacting Telegram
+        run: python3 -m unittest -v scripts/test_model_watch.py scripts/test_telegram_rtl.py
+        env:
+          PYTHONPATH: scripts
       - name: Check whether today's model digest was already sent
         id: plan
         env:
           RUN_READ_TOKEN: ${{ github.token }}
-        run: python3 scripts/telegram_daily_once.py model-watch-telegram.yml
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = test ]; then echo "mode=test" >> "$GITHUB_OUTPUT"; echo "Manual labeled test."
+          elif [ "$MODE" = dry-run ]; then echo "mode=dry" >> "$GITHUB_OUTPUT"; echo "Dry run: scan only."
+          else python3 scripts/telegram_daily_once.py model-watch-telegram.yml; fi
+      - name: Dry run - scan every source, send nothing
+        if: steps.plan.outputs.mode == 'dry'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/scan" && cd "$RUNNER_TEMP/scan"
+          END=$(TZ=Asia/Jerusalem python3 -c "import datetime as d,zoneinfo as z;n=d.datetime.now(z.ZoneInfo('Asia/Jerusalem'));e=n.replace(hour=8,minute=0,second=0,microsecond=0);e=e if e<=n else e-d.timedelta(days=1);print(e.isoformat())")
+          START=$(python3 -c "import datetime as d,sys;print((d.datetime.fromisoformat(sys.argv[1])-d.timedelta(days=1)).isoformat())" "$END")
+          python3 "$GITHUB_WORKSPACE/scripts/model_watch.py" "$START" "$END"
       - name: Send private model watch message
         id: send
-        if: steps.plan.outputs.mode != 'skip'
+        if: steps.plan.outputs.mode == 'send' || steps.plan.outputs.mode == 'test'
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TECH_WEB_URL: ${{ secrets.TECH_WEB_URL }}

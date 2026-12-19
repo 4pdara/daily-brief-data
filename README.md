@@ -52,3 +52,35 @@ be read, sending stops rather than risking an unchecked duplicate.
 With both secrets absent the workflow skips Telegram delivery. Keep the bot
 token in GitHub Secrets and use a private chat because the message contains
 information from private repositories.
+
+## Model watch (`model-watch-telegram.yml`)
+
+A daily, deterministic digest of new AI models (no AI involved). The scanner
+(`scripts/model_watch.py`) reads eight layers; the source list is in
+`scripts/model_sources.py` and the filtering rules in `scripts/model_rules.py`.
+
+| Layer | Sources | Role |
+|---|---|---|
+| Official announcements | ~50 lab blogs/newsrooms (OpenAI, Anthropic, Google DeepMind, Meta, xAI, Mistral, NVIDIA, Qwen, DeepSeek, Runway, ElevenLabs …) via RSS, sitemap or listing page | can create an entry |
+| Hugging Face | new model cards by creation date in ~45 official organisations, weights newly added to existing repos, Trending | can create an entry |
+| GitHub | releases of official organisations (deepseek-ai, QwenLM, InternLM, mistralai, meta-llama, google-deepmind, openai, anthropics …) | can create an entry |
+| API catalogs and changelogs | OpenRouter, fal.ai (Together, Fireworks, Groq, Replicate need keys and are reported as such); Gemini, OpenAI, Anthropic, Mistral changelogs; BytePlus, Volcano Engine, Alibaba Model Studio, Tencent Cloud | can create an entry |
+| Papers | arXiv cs.AI/cs.CL/cs.CV/cs.SD/cs.RO, Hugging Face Daily Papers | technical-report link only |
+| Benchmarks | Artificial Analysis, LMArena, Vals AI, SWE-bench, Terminal-Bench, Tau-Bench … | verification only ("independent check") |
+| Local run | llama.cpp, vLLM, SGLang, Ollama releases/library, LM Studio, GGUF uploads (unsloth, bartowski, ggml-org, mradermacher, lmstudio-community), mlx-community | availability only; running is not tested |
+| News | TechCrunch, The Verge, VentureBeat, Ars Technica, 9to5Google, MarkTechPost | cross-check only, never creates an entry |
+
+Rules: an entry needs a release date inside the 08:00–08:00 Israel window from
+an official layer (the announcement, model-card creation or release date, not a
+later article). Community fine-tunes, LoRA/adapters, merges, quantization-only
+uploads, datasets and code releases without a model are skipped and counted.
+Each entry is labelled as what it is (new model/version, official preview,
+weights opened, API opening, catalog listing). The digest states no vendor
+performance numbers; a model found on an independent leaderboard is marked
+"בדיקה עצמאית". Links go only to official domains, Hugging Face, GitHub or
+arXiv; catalog-only entries have no link. A source that fails, needs a key or
+blocks the runner is listed in the run log and the scan goes on.
+
+Manual run: **Actions → Send model watch to Telegram → Run workflow** with
+`mode` = `dry-run` (scan and print, no Telegram), `test` (labeled test
+message, does not count as the day's digest) or `daily`.

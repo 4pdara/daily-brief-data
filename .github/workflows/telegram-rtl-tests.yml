@@ -6,6 +6,8 @@ on:
       - '.github/workflows/collect.yml'
       - 'scripts/collect.py'
       - 'scripts/*telegram*.py'
+      - 'scripts/model_*.py'
+      - 'scripts/test_*.py'
 permissions:
   contents: read
 jobs:
@@ -16,4 +18,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify formatting and temporary storage offline
-        run: python3 -m unittest discover -s scripts -p 'test_telegram*.py' -v
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
