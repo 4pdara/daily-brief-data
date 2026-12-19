@@ -108,8 +108,13 @@ def reason(ex):
     return (str(ex) or type(ex).__name__)[:80]
 
 
+XML_PROLOG = re.compile(br"\A(?:\xef\xbb\xbf)?(?:\s+|<\?.*?\?>|<!--.*?-->)*", re.S)
+
+
 def xml(body):
-    if re.search(br"<!\s*(?:DOCTYPE|ENTITY)", body[:4000], re.I):
+    # Refuse a DOCTYPE (entity declarations) in the prolog; text inside items is fine.
+    rest = body[XML_PROLOG.match(body).end():][:200]
+    if re.match(br"<!\s*(?:DOCTYPE|ENTITY)", rest, re.I):
         raise ValueError("XML with DOCTYPE refused")
     return ET.fromstring(body)
 

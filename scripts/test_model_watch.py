@@ -158,6 +158,10 @@ class Parsers(unittest.TestCase):
         self.assertEqual(W.feed_items(atom)[0][0], "Gemma 4")
         with self.assertRaises(ValueError):
             W.feed_items(b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>')
+        with self.assertRaises(ValueError):
+            W.feed_items(b'<?xml version="1.0"?>\n<!-- c --><!DOCTYPE x><rss/>')
+        ghost = b'<?xml version="1.0"?><rss><channel><item><title>V8</title><link>https://updates.midjourney.com/v8/</link><description><![CDATA[<!DOCTYPE html><p>x</p>]]></description></item></channel></rss>'
+        self.assertEqual(W.feed_items(ghost)[0][0], "V8")
 
     def test_feed_source_keeps_only_official_links_in_window(self):
         rss = b"""<rss><channel>
