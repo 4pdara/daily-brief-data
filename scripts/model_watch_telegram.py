@@ -77,7 +77,10 @@ def models(start,end):
                          capture_output=True,text=True,timeout=330)
         print(p.stdout[-6000:])
         if p.returncode:raise RuntimeError('Model source scan failed')
-        result=json.loads((Path(t)/"model-watch-results.json").read_text(encoding="utf-8"))
+        raw=(Path(t)/"model-watch-results.json").read_text(encoding="utf-8")
+        result=json.loads(raw)
+    keep=os.environ.get("MODEL_RESULT_OUT","").strip()
+    if keep:Path(keep).write_text(raw,encoding="utf-8")  # the site feed step reads this copy
     return result
 def human(n):
     try:n=float(n)

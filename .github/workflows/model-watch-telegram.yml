@@ -2,7 +2,9 @@
 # regular model digest once per brief day (08:00 to 08:00 Israel time). GitHub's schedule
 # here fires hours late or not at all, so an external cron also dispatches this workflow.
 # A manual run can pick "test" (labeled message, does not count as the day's digest) or
-# "dry-run" (scan all sources and print the result, nothing is sent).
+# "dry-run" (scan all sources and print the result, nothing is sent) or "site" (scan and update
+# the Tech-web model journal feed only, nothing is sent; "hours" can widen the window to 72).
+# Every daily digest also updates site/models-feed.json, which the Tech-web site reads.
 name: Send model watch to Telegram (no AI)
 on:
   schedule:
@@ -11,16 +13,21 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "daily = the day's digest (once per day); test = labeled test message; dry-run = scan only, no Telegram"
+        description: "daily = the day's digest (once per day); test = labeled test message; dry-run = scan only, no Telegram; site = update the website feed only"
         type: choice
-        options: [daily, test, dry-run]
+        options: [daily, test, dry-run, site]
         default: daily
+      hours:
+        description: "site mode only: window length in hours, ending at the last 08:00 Israel time (24 to 72)"
+        type: choice
+        options: ["24", "48", "72"]
+        default: "24"
   push:
     branches: [main]
     paths: ['.github/workflows/model-watch-telegram.yml']
 
 permissions:
-  contents: read
+  contents: write   # the site feed step commits site/models-feed.json
   actions: read
 
 concurrency:
@@ -37,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test filters and digest format without contacting Telegram
-        run: python3 -m unittest -v scripts/test_model_watch.py scripts/test_telegram_rtl.py
+        run: python3 -m unittest -v scripts/test_model_watch.py scripts/test_model_site_feed.py scripts/test_telegram_rtl.py
         env:
           PYTHONPATH: scripts
       - name: Check whether today's model digest was already sent
@@ -48,16 +55,19 @@ jobs:
         run: |
           if [ "$MODE" = test ]; then echo "mode=test" >> "$GITHUB_OUTPUT"; echo "Manual labeled test."
           elif [ "$MODE" = dry-run ]; then echo "mode=dry" >> "$GITHUB_OUTPUT"; echo "Dry run: scan only."
+          elif [ "$MODE" = site ]; then echo "mode=site" >> "$GITHUB_OUTPUT"; echo "Website feed only."
           else python3 scripts/telegram_daily_once.py model-watch-telegram.yml; fi
-      - name: Dry run - scan every source, send nothing
-        if: steps.plan.outputs.mode == 'dry'
+      - name: Dry run or website-only run - scan every source, send nothing
+        if: steps.plan.outputs.mode == 'dry' || steps.plan.outputs.mode == 'site'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          HOURS: ${{ steps.plan.outputs.mode == 'site' && inputs.hours || '24' }}
         run: |
           mkdir -p "$RUNNER_TEMP/scan" && cd "$RUNNER_TEMP/scan"
           END=$(TZ=Asia/Jerusalem python3 -c "import datetime as d,zoneinfo as z;n=d.datetime.now(z.ZoneInfo('Asia/Jerusalem'));e=n.replace(hour=8,minute=0,second=0,microsecond=0);e=e if e<=n else e-d.timedelta(days=1);print(e.isoformat())")
-          START=$(python3 -c "import datetime as d,sys;print((d.datetime.fromisoformat(sys.argv[1])-d.timedelta(days=1)).isoformat())" "$END")
+          START=$(python3 -c "import datetime as d,sys;print((d.datetime.fromisoformat(sys.argv[1])-d.timedelta(hours=int(sys.argv[2]))).isoformat())" "$END" "$HOURS")
           python3 "$GITHUB_WORKSPACE/scripts/model_watch.py" "$START" "$END"
+          cp model-watch-results.json "$RUNNER_TEMP/model-result.json"
       - name: Send private model watch message
         id: send
         if: steps.plan.outputs.mode == 'send' || steps.plan.outputs.mode == 'test'
@@ -66,6 +76,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TECH_WEB_URL: ${{ secrets.TECH_WEB_URL }}
+          MODEL_RESULT_OUT: ${{ runner.temp }}/model-result.json
         run: |
           if [ "${{ steps.plan.outputs.mode }}" = test ]; then
             python3 scripts/model_watch_telegram.py --test
@@ -75,3 +86,25 @@ jobs:
       - name: Receipt - Telegram accepted daily digest
         if: steps.send.outcome == 'success' && steps.plan.outputs.mode == 'send'
         run: echo "Telegram accepted today's model digest."
+      - name: Update the Tech-web model journal feed (site/models-feed.json)
+        # Runs after the day's digest (even if Telegram failed) and in website-only runs.
+        if: always() && (steps.plan.outputs.mode == 'send' || steps.plan.outputs.mode == 'site')
+        env:
+          PUSH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          RESULT="$RUNNER_TEMP/model-result.json"
+          if [ ! -s "$RESULT" ]; then echo "::warning::No scan result, the site feed was not updated."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --depth=1 "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}" main
+            git checkout -q -B site-feed FETCH_HEAD
+            (cd scripts && python3 model_site_feed.py "$RESULT" ../site/models-feed.json)
+            git add site/models-feed.json
+            if git diff --cached --quiet; then echo "Site feed unchanged."; exit 0; fi
+            git commit -q -m "Update site model feed"
+            if git push -q "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}" HEAD:main; then echo "Site feed pushed."; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Could not push the site feed."; exit 1
