@@ -1,12 +1,201 @@
 {
- "updated": "2026-12-21T21:27:03+00:00",
+ "updated": "2026-12-22T06:33:33+00:00",
  "window": {
-  "start": "2026-12-18T06:00:00+00:00",
-  "end": "2026-12-21T06:00:00+00:00"
+  "start": "2026-12-21T06:00:00+00:00",
+  "end": "2026-12-22T06:00:00+00:00"
  },
  "sourcesRead": 148,
  "sourcesTotal": 175,
  "models": [
+  {
+   "key": "gpt-6.2-cyber",
+   "name": "GPT-6.2 Cyber",
+   "status": "נוסף לקטלוג API",
+   "date": "2026-12-21T21:25:42+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "claude-opus-5.6",
+   "name": "Claude Opus 5.6",
+   "status": "נוסף לקטלוג API",
+   "date": "2026-12-21T18:22:39+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis",
+    "Vals AI Benchmarks"
+   ],
+   "news": []
+  },
+  {
+   "key": "claude-sonnet-5.6",
+   "name": "Claude Sonnet 5.6",
+   "status": "נוסף לקטלוג API",
+   "date": "2026-12-21T18:22:38+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis",
+    "Vals AI Benchmarks"
+   ],
+   "news": []
+  },
+  {
+   "key": "lfm3",
+   "name": "LFM3",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-21T18:12:39+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "announcement"
+   ],
+   "sources": [
+    "Hugging Face Blog"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/blog/LiquidAI/lfm3-dflash2",
+   "paper": null,
+   "card": null,
+   "gguf": [
+    "LiquidAI",
+    "mradermacher"
+   ],
+   "mlx": false,
+   "local": [
+    "LM Studio"
+   ],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "subq-savant-1.5",
+   "name": "SubQ Savant 1.5",
+   "status": "נוסף לקטלוג API",
+   "date": "2026-12-21T16:14:37+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis"
+   ],
+   "news": []
+  },
+  {
+   "key": "felis",
+   "name": "felis",
+   "status": "גרסה ב-GitHub",
+   "date": "2026-12-21T08:50:28+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "github-release"
+   ],
+   "sources": [
+    "GitHub / ByteDance-Seed"
+   ],
+   "variants": null,
+   "url": "https://github.com/ByteDance-Seed/felis/releases/tag/v0.3.0",
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "claude-sonnet-5-6",
+   "name": "claude-sonnet-5-6",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-21T00:00:00+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Anthropic Release Notes"
+   ],
+   "variants": null,
+   "url": "https://docs.claude.com/en/release-notes/overview",
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "claude-opus-5-6",
+   "name": "claude-opus-5-6",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-21T00:00:00+00:00",
+   "seen": "2026-12-22T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Anthropic Release Notes"
+   ],
+   "variants": null,
+   "url": "https://docs.claude.com/en/release-notes/overview",
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "gpt‑6.2-cyber",
    "name": "GPT‑6.2 Cyber",
