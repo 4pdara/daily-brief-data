@@ -1,9 +1,12 @@
 """Pure filtering rules for the model watch (no network). Tested offline.
 
 Rules (from the brief's definition):
-- A model enters only with a release date inside the window from an official
-  layer: announcement, new model card, API catalog/changelog, or a release.
-  News and social posts alone never create an entry.
+- A model enters with a release date inside the window from an official layer
+  (announcement, new model card, API catalog/changelog, release), or when it is
+  seen for the first time: a Hugging Face model made public after its page was
+  created, or a new name on an independent leaderboard.
+- News creates an entry only when three or more sites report the same launch of a
+  model not seen before; it is labelled as press reports, not as official.
 - The date that counts is the announcement, model-card creation or release
   date, never the date of a later article.
 - Skipped: community fine-tunes, LoRA/adapters, merges, quantization-only
@@ -26,7 +29,7 @@ MONTHS.update({m[:3]: i for m, i in list(MONTHS.items())})
 MONTHS["sept"] = 9
 
 # Signal kinds. "creates" kinds may start an entry; the others only enrich one.
-CREATES = {"announcement", "hf-new", "hf-weights", "github-release", "api-catalog", "changelog"}
+CREATES = {"announcement", "hf-new", "hf-weights", "github-release", "api-catalog", "changelog", "leaderboard", "press"}
 SIGNAL_TEXT = {
     "announcement": "הכרזה רשמית",
     "hf-new": "כרטיס מודל חדש ב-Hugging Face",
@@ -34,9 +37,11 @@ SIGNAL_TEXT = {
     "github-release": "release רשמי ב-GitHub",
     "api-catalog": "נוסף לקטלוג API",
     "changelog": "יומן שינויים רשמי",
+    "leaderboard": "הופיע לראשונה בטבלת בדיקה עצמאית",
+    "press": "דווח בכמה אתרי חדשות",
 }
 # Link preference when one model has several signals.
-LINK_ORDER = ("announcement", "hf-new", "hf-weights", "github-release", "changelog")
+LINK_ORDER = ("announcement", "hf-new", "hf-weights", "github-release", "changelog", "leaderboard")
 
 FAMILIES = (
     "gpt", "o1", "o3", "o4", "o5", "sora", "codex", "whisper", "dall-e", "gpt-image", "gpt-oss",
@@ -49,6 +54,7 @@ FAMILIES = (
     "flux", "kontext", "stable diffusion", "sdxl", "sd3", "ideogram", "gen-", "aleph", "ray", "dream machine",
     "suno", "kling", "eleven", "sonic", "csm", "openaudio", "zonos", "pi0", "pi-0", "hermes", "intellect",
     "sakana", "wan", "ltx", "mimo", "ling", "ring", "lfm", "smollm", "apriel", "exaone", "sonar", "r1",
+    "mureka", "hy-world", "hy world", "hunyuanworld", "ace music", "ace-step", "refineicl", "zaya", "marble", "inkling",
 )
 FAMILY_RE = re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(f) for f in FAMILIES) + r")", re.I)
 MODEL_WORDS = re.compile(
@@ -221,6 +227,30 @@ def model_title(title):
     return bool(MODEL_WORDS.search(t) and (LAUNCH_WORDS.search(t) or NEW_WORD.search(t)))
 
 
+HEADLINE_SUFFIX = re.compile(r"(?:flash|pro|mini|max|small|medium|large|lite|nano|ultra|turbo|preview|coder|code|"
+                             r"instant|thinking|vision|omni|audio|image|video|air|plus|cyber|high|\d+(?:\.\d+)?b)", re.I)
+
+
+def headline_model(title):
+    """'Tencent launches Hy World 3 to turn images…' -> 'Hy World 3', or None without a version."""
+    f = FAMILY_RE.search(title or "")
+    if not f:
+        return None
+    words, out = title[f.start():].split(), []
+    for i, w in enumerate(words[:6]):
+        bare = w.strip(",.:;!?()'\"“”‘’")
+        done = any(re.search(r"\d", x) for x in out)
+        if done and not HEADLINE_SUFFIX.fullmatch(bare):
+            break
+        if not done and i > 3:
+            return None
+        out.append(bare)
+        if done or re.search(r"\d", bare):
+            if w != bare and w[-1] in ",.:;!?":
+                break
+    return " ".join(out) if any(re.search(r"\d", x) for x in out) else None
+
+
 def hf_exclusion(model, official_orgs, unlisted_min_likes=None):
     """Reason to skip a Hugging Face repo, or None if it may enter.
     unlisted_min_likes lets a trending original (non-derived) model from an
@@ -274,6 +304,10 @@ def status_label(name, kinds):
         return "preview רשמי"
     if kinds <= {"api-catalog", "changelog"}:
         return "פתיחת API רשמית" if "changelog" in kinds else "נוסף לקטלוג API"
+    if kinds == {"leaderboard"}:
+        return "חדש בטבלה עצמאית"
+    if kinds == {"press"}:
+        return "לפי דיווחים בתקשורת"
     if kinds == {"hf-weights"}:
         return "פתיחת משקולות למודל קיים"
     if kinds <= {"github-release"}:

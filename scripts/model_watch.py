@@ -5,11 +5,15 @@ Usage: model_watch.py START END   (ISO times with UTC offset, window up to 3 day
 Writes model-watch-results.json in the current directory and prints a summary.
 
 Discovery (can create an entry): official announcements, Hugging Face model
-cards by creation date, GitHub releases of official organisations, API
-catalogs and official changelogs. Enrichment only: arXiv/daily papers,
+cards (by creation date, or made public since the last scan), GitHub releases of
+official organisations, API catalogs, official changelogs, new names on independent
+leaderboards, and launches reported by three or more news sites. Enrichment only: arXiv/daily papers,
 independent benchmarks (verification), local-run engines and GGUF/MLX uploads,
 news (cross-checking). Every source runs on its own; a failure or block is
 recorded and the rest continues. The rules live in model_rules.py.
+
+What earlier scans saw is read from site/seen-models.json (MODEL_SEEN overrides the
+path); model_site_feed.py updates it. Without that file only dates inside the window count.
 """
 import concurrent.futures as cf
 import datetime as d
@@ -27,6 +31,7 @@ import time
 from urllib import error as urlerror, parse, request
 import xml.etree.ElementTree as ET
 
+import model_card as M
 import model_rules as R
 import model_sources as S
 
@@ -51,6 +56,51 @@ def window(argv):
 
 
 START, END = window(sys.argv) if __name__ == "__main__" else (None, None)
+
+
+# ------------------------------------------------------------ memory ----
+SEEN_PATH = pathlib.Path(os.environ.get("MODEL_SEEN") or pathlib.Path(__file__).resolve().parents[1] / "site/seen-models.json")
+LATE_DAYS = 30      # a page created up to this long ago may still turn public now
+
+
+def load_seen():
+    try:
+        data = json.loads(SEEN_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+SEEN = load_seen()
+VISIBLE = {"hf": {}, "orgs": [], "boards": {}, "press": []}
+_visible_lock = threading.Lock()
+
+
+def feed_keys():
+    """Models already in the public feed, so press reports do not repeat them."""
+    try:
+        return {m.get("key") for m in json.loads((SEEN_PATH.parent / "models-feed.json").read_text(encoding="utf-8"))["models"]}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return set()
+
+
+def hf_fresh(m, org=None):
+    """(is new, date): created in the window, or public now and not in any earlier scan.
+    The second test needs an organisation that an earlier scan already read, so adding
+    an organisation (or a day its page failed) does not report its older models as new."""
+    name, created = m.get("id") or m.get("modelId") or "", R.parse_time(m.get("createdAt"))
+    if not isinstance(created, d.datetime) or created >= END:
+        return False, None
+    if created >= START - d.timedelta(days=LATE_DAYS):
+        with _visible_lock:
+            VISIBLE["hf"][name] = m.get("createdAt")
+    if created >= START:
+        return True, m.get("createdAt")
+    known = SEEN.get("hf") or {}
+    if org is None or org not in (SEEN.get("orgs") or []) or name in known or created < START - d.timedelta(days=LATE_DAYS):
+        return False, None
+    changed = R.parse_time(m.get("lastModified"))
+    return True, (changed if isinstance(changed, d.datetime) and START <= changed < END else END).isoformat()
 
 
 # ---------------------------------------------------------------- HTTP ----
@@ -354,9 +404,13 @@ def hf_list(query):
 
 def hf_new(org):
     out = []
-    for m in hf_list(dict(author=org, sort="createdAt", direction=-1, limit=25, full="true")):
+    items = hf_list(dict(author=org, sort="createdAt", direction=-1, limit=60, full="true"))
+    with _visible_lock:
+        VISIBLE["orgs"].append(org)
+    for m in items:
         name = m.get("id") or m.get("modelId") or ""
-        if not name.lower().startswith(org.lower() + "/") or not R.in_window(m.get("createdAt"), START, END):
+        fresh, when = hf_fresh(m, org) if name.lower().startswith(org.lower() + "/") else (False, None)
+        if not fresh:
             continue
         why = R.hf_exclusion(m, S.HF_ORGS)
         if why:
@@ -364,9 +418,11 @@ def hf_new(org):
             continue
         if not any(R.WEIGHT_FILES.search(f) for f in hf_files(m)):
             skipped("model card without weight files")
+            with _visible_lock:            # look again tomorrow: the weights may follow
+                VISIBLE["hf"].pop(name, None)
             continue
         out.append(signal(name, "hf-new", "https://huggingface.co/" + parse.quote(name, safe="/"),
-                          m.get("createdAt"), "Hugging Face / " + org, ["huggingface.co"], hf_id=name))
+                          when, "Hugging Face / " + org, ["huggingface.co"], hf_id=name))
     return out
 
 
@@ -396,7 +452,8 @@ def hf_trending(_):
     out = []
     for m in hf_list(dict(sort="trendingScore", direction=-1, limit=80, full="true")):
         name = m.get("id") or ""
-        if "/" not in name or not R.in_window(m.get("createdAt"), START, END):
+        fresh, when = hf_fresh(m) if "/" in name else (False, None)
+        if not fresh:
             continue
         why = R.hf_exclusion(m, S.HF_ORGS, unlisted_min_likes=40)
         if why:
@@ -404,7 +461,7 @@ def hf_trending(_):
             continue
         if any(R.WEIGHT_FILES.search(f) for f in hf_files(m)):
             out.append(signal(name, "hf-new", "https://huggingface.co/" + parse.quote(name, safe="/"),
-                              m.get("createdAt"), "Hugging Face Trending", ["huggingface.co"], hf_id=name))
+                              when, "Hugging Face Trending", ["huggingface.co"], hf_id=name))
     return out
 
 
@@ -491,6 +548,65 @@ def _changelog(src):
     return out
 
 
+# ----------------------------------- discovery: leaderboards and press ----
+BOARD_ROW = re.compile(r"<tr\b.*?</tr>", re.S | re.I)
+BOARD_NAME = re.compile(r'<span class="[^"]*\btruncate\b[^"]*"[^>]*>([^<]{2,80})</span>')
+
+
+def board(src):
+    name, url = src
+    rows = {}
+    for row in BOARD_ROW.findall(get(url, accept="text/html").decode("utf-8", "replace")):
+        m = BOARD_NAME.search(row)
+        if m and clean(m.group(1)) not in rows:
+            cells = [M.plain(c) for c in re.findall(r"<td\b.*?</td>", row, re.S | re.I)]
+            elo = next((x.group(1).replace(",", "") for c in cells if (x := re.match(r"(\d,?\d{2,3}) ?±", c))), None)
+            rows[clean(m.group(1))] = [len(rows) + 1, elo]
+    if len(rows) < 5:
+        raise ValueError("no leaderboard rows found")
+    with _visible_lock:
+        VISIBLE["boards"][name] = sorted(rows)
+    known = (SEEN.get("boards") or {}).get(name)
+    if not known:
+        return []                          # first read of this table: remember it only
+    return [signal(model, "leaderboard", url, END - d.timedelta(minutes=1), name, ["artificialanalysis.ai"],
+                   board=[name, rank, len(rows), elo])
+            for model, (rank, elo) in rows.items() if model not in known]
+
+
+def press(query):
+    url = "https://news.google.com/rss/search?" + parse.urlencode(
+        dict(q=query + " when:1d", hl="en-US", gl="US", ceid="US:en"))
+    out = []
+    for title, link, when in feed_items(get(url, accept="application/rss+xml")):
+        title, _, outlet = title.rpartition(" - ")
+        if not R.in_window(when, START - d.timedelta(hours=6), END) or R.LISTICLE.search(title):
+            continue
+        name = R.headline_model(title)
+        if name:
+            out.append(dict(key=R.family_key(name), name=name, outlet=clean(outlet), url=link, date=str(R.parse_time(when)), title=R.norm(title)[:60],
+                            launch=bool(R.LAUNCH_WORDS.search(title)), press=True))
+    return out
+
+
+def press_signals(rows):
+    """Headlines -> one signal per model that three or more sites cover, two of them as a launch."""
+    enough = lambda g: len(g) >= 3 and sum(bool(r.get("launch")) for r in g.values()) >= 2
+    groups, known, titles = {}, set(SEEN.get("press") or []) | feed_keys(), set()
+    for r in rows:
+        if r.get("title") in titles:       # one press release syndicated to many sites counts once
+            continue
+        titles.add(r.get("title") or r["outlet"])
+        groups.setdefault(r["key"], {})[r["outlet"]] = r
+    if "press" not in SEEN:                # first scan: remember today's subjects only
+        VISIBLE["press"] = sorted(groups)
+        return []
+    VISIBLE["press"] = sorted(k for k, g in groups.items() if enough(g))
+    return [signal(next(iter(g.values()))["name"], "press", None, min(r["date"] for r in g.values()), "דיווחים בתקשורת",
+                   press=[[r["outlet"], r["url"]] for r in list(g.values())[:4]])
+            for key, g in groups.items() if enough(g) and key not in known]
+
+
 # ------------------------------------------------- enrichment sources ----
 TEXTS = []          # (layer, source, text, url)
 _text_lock = threading.Lock()
@@ -574,8 +690,9 @@ def quant_uploads(key):
 
 def hf_card(hf_id):
     """Facts from the model card itself: size, context, MoE, license, architecture."""
-    info = get_json("https://huggingface.co/api/models/" + parse.quote(hf_id, safe="/"))
+    info = get_json("https://huggingface.co/api/models/" + parse.quote(hf_id, safe="/") + "?blobs=true")
     facts = {}
+    card = info.get("cardData") or {}
     total = (info.get("safetensors") or {}).get("total")
     if total:
         facts["params"] = total
@@ -584,6 +701,19 @@ def hf_card(hf_id):
         facts["active"] = m.group(2) + "B"
     lic = (info.get("cardData") or {}).get("license") or next(
         (t.split(":", 1)[1] for t in info.get("tags") or [] if str(t).startswith("license:")), None)
+    if lic == "other" and card.get("license_name"):
+        lic = card["license_name"]
+    size = sum(s.get("size") or 0 for s in info.get("siblings") or [] if R.WEIGHT_FILES.search(s.get("rfilename", "")))
+    if size:
+        facts["bytes"] = size
+    if info.get("pipeline_tag"):
+        facts["task"] = str(info["pipeline_tag"])[:40]
+    langs = card.get("language")
+    langs = [langs] if isinstance(langs, str) else langs if isinstance(langs, list) else []
+    if langs:
+        facts["langs"] = [str(x)[:12] for x in langs][:200]
+    if info.get("library_name"):
+        facts["library"] = str(info["library_name"])[:30]
     if lic:
         facts["license"] = str(lic)[:40]
     facts["gated"] = bool(info.get("gated"))
@@ -600,6 +730,16 @@ def hf_card(hf_id):
         per_tok = c.get("num_experts_per_tok") or c.get("moe_topk") or c.get("num_activated_experts")
         if experts and per_tok and "moe" not in facts:
             facts["moe"] = [per_tok, experts]
+    try:
+        about = M.parse_card(get(f"https://huggingface.co/{parse.quote(hf_id, safe='/')}/raw/main/README.md", limit=600_000).decode("utf-8", "replace"))
+        # A code link counts only when the repository carries the model's own name.
+        words = {w for w in re.findall(r"[a-z]{4,}", hf_id.split("/")[-1].lower()) if w not in ("nvidia", "model", "base", "instruct")}
+        code = about.get("links", {}).get("code", "").rsplit("/", 1)[-1].lower()
+        if code and not any(w in code for w in words):
+            del about["links"]["code"]
+        facts["about"] = about
+    except (OSError, ValueError):
+        pass
     arch = (cfg.get("architectures") or [None])[0]
     if arch:
         facts["arch"] = str(arch)[:40]
@@ -633,14 +773,14 @@ def run_jobs(jobs, layer_of, results, cap=None):
 
 
 LAYER = {official: "official", hf_new: "hf", hf_weights: "hf", hf_trending: "hf", gh_org: "github",
-         catalog: "api", changelog: "api", arxiv: "papers", daily_papers: "papers", news: "news",
+         catalog: "api", changelog: "api", board: "bench", press: "news", arxiv: "papers", daily_papers: "papers", news: "news",
          bench: "bench", engine: "local", local_page: "local", quant_uploads: "local", hf_card: "hf"}
 
 
 def enrich(candidates, sources):
     if not candidates:
         return
-    top = candidates[:10]
+    top = candidates[:20]
     jobs = [(bench, b, b[0]) for b in S.BENCHMARKS]
     jobs += [(engine, r, "GitHub / " + r) for r in S.LOCAL_ENGINES]
     jobs += [(local_page, ("Ollama Library", S.OLLAMA_LIBRARY), "Ollama Library"),
@@ -653,6 +793,8 @@ def enrich(candidates, sources):
         hf_id = c["extra"].get("hf_id")
         if hf_id:
             per[pool.submit(hf_card, hf_id)] = (c, "card")
+        elif c.get("url") and "announcement" in c["kinds"]:
+            per[pool.submit(lambda u: {"about": M.parse_page(get(u, accept="text/html"))}, c["url"])] = (c, "card")
         if R.text_mentions(c["key"], c["key"]):
             per[pool.submit(quant_uploads, c["key"])] = (c, "quant")
     done, _ = cf.wait(per, timeout=max(5.0, DEADLINE - time.monotonic()))
@@ -688,14 +830,17 @@ def scan():
     jobs += [(changelog, c, c[0]) for c in S.CHANGELOGS]
     jobs += [(arxiv, None, "arXiv"), (daily_papers, None, "Hugging Face Daily Papers")]
     jobs += [(news, n, n[0]) for n in S.NEWS]
+    jobs += [(board, b, b[0]) for b in S.BOARDS]
+    jobs += [(press, q, f"Google News launches {i}") for i, q in enumerate(S.PRESS_QUERIES, 1)]
     signals = run_jobs(jobs, LAYER.get, sources, cap=BUDGET * 0.65)
+    signals = [s for s in signals if not s.get("press")] + press_signals([s for s in signals if s.get("press")])
     candidates = R.merge(signals)
     enrich(candidates, sources)
     for name, why in S.NOT_SCANNED:
         sources.append(dict(name=name, layer="news", ok=False, detail=why))
     sources.sort(key=lambda s: (s["layer"], s["name"]))
     return dict(
-        start=START.isoformat(), end=END.isoformat(), candidates=candidates, sources=sources,
+        start=START.isoformat(), end=END.isoformat(), candidates=candidates, sources=sources, visible=VISIBLE,
         skipped=dict(sorted(SKIPPED.items())),
         sourcesOK=[s["name"] for s in sources if s["ok"]],
         sourceFailures=[f"{s['name']}: {s.get('detail')}" for s in sources if not s["ok"]],

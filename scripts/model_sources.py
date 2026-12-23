@@ -71,7 +71,7 @@ OFFICIAL = (
     ("Sesame", "page", "https://www.sesame.com/research", "sesame.com", r"^/research/[a-z0-9-]+/?$"),
     ("Fish Audio", "page", "https://fish.audio/blog/", "fish.audio", r"^/blog/[a-z0-9-]+/?$"),
     ("Gradium", "page", "https://gradium.ai/blog", "gradium.ai", r"^/blog/[a-z0-9-]+/?$"),
-    ("Zyphra", "page", ("https://www.zyphra.com/research", "https://www.zyphra.com/blog", "https://www.zyphra.com/"), "zyphra.com", r"^/(?:post|research|blog)/[a-z0-9-]+/?$"),
+    ("Zyphra", "sitemap", "https://www.zyphra.com/sitemap.xml", "zyphra.com", r"^/our-work/[a-z0-9-]+/?$"),
     # Robotics and science
     ("Physical Intelligence", "page", "https://www.physicalintelligence.company/blog", "physicalintelligence.company", r"^/blog/[a-z0-9-]+/?$"),
     ("Isomorphic Labs", "page", ("https://www.isomorphiclabs.com/blog", "https://www.isomorphiclabs.com/news", "https://www.isomorphiclabs.com/"), "isomorphiclabs.com", r"^/(?:articles|blog|news)/[a-z0-9-]+/?$"),
@@ -144,6 +144,23 @@ BENCHMARKS = (
     ("Artificial Analysis Video Arena", "https://artificialanalysis.ai/text-to-video/arena"),
 )
 
+# Leaderboards read name by name: a name that was not there yesterday is a new
+# entry. This is how closed models without a dated announcement are found.
+BOARDS = (
+    ("Artificial Analysis Music (vocals)", "https://artificialanalysis.ai/music/leaderboard/vocals"),
+    ("Artificial Analysis Text to Speech", "https://artificialanalysis.ai/text-to-speech/leaderboard"),
+    ("Artificial Analysis Video", "https://artificialanalysis.ai/video/leaderboard/text-to-video"),
+    ("Artificial Analysis Image", "https://artificialanalysis.ai/image/leaderboard/text-to-image"),
+)
+
+# Launch headlines across news sites (Google News, last day).
+PRESS_QUERIES = (
+    '(launches OR releases OR unveils OR introduces) ("AI model" OR "world model" OR "language model" OR "open-source model")',
+    '(launches OR releases OR unveils OR introduces) ("video model" OR "music model" OR "voice model" OR "image model" OR "3D worlds")',
+    # Labs whose own pages cannot be read without a browser.
+    '("Hy World" OR Hunyuan OR Kling OR Seedance OR Seedream OR Qwen OR ERNIE OR Mureka OR Hailuo) (launches OR releases OR unveils)',
+)
+
 # Local run checks: engine releases mentioning the model, and GGUF/MLX uploads.
 LOCAL_ENGINES = ("ggml-org/llama.cpp", "vllm-project/vllm", "sgl-project/sglang", "ollama/ollama")
 OLLAMA_LIBRARY = "https://ollama.com/search?o=newest"
@@ -170,5 +187,5 @@ NOT_SCANNED = (
 # Hugging Face, GitHub, arXiv and the official docs hosts.
 LINK_DOMAINS = frozenset(
     [s[3] for s in OFFICIAL] + [c[2] for c in CHANGELOGS]
-    + ["huggingface.co", "github.com", "arxiv.org", "bigmodel.cn"]
+    + ["huggingface.co", "github.com", "arxiv.org", "bigmodel.cn", "nvidia.com", "artificialanalysis.ai"]
 )

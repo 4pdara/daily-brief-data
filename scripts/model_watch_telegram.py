@@ -31,7 +31,8 @@ NEWS_RE=re.compile(r'\b(?:AI|LLM|GPT|Gemini|Claude|Ideogram|Flux|Hugging Face|GG
 EXCLUDE=re.compile(r'ניצול חולש|פירוט מתקפה|חולשת יום אפס|הכנת נשק|ייצור נשק',re.I)
 HEBREW_HOSTS=('newsai.co.il','nvision.me','ziratai.org')
 KIND_SHORT={"announcement":"הכרזה רשמית","hf-new":"כרטיס מודל ב-Hugging Face","hf-weights":"משקולות חדשות ב-Hugging Face",
-            "github-release":"release ב-GitHub","api-catalog":"קטלוג API","changelog":"יומן שינויים רשמי"}
+            "github-release":"release ב-GitHub","api-catalog":"קטלוג API","changelog":"יומן שינויים רשמי",
+            "leaderboard":"חדש בטבלה עצמאית","press":"דיווחים בתקשורת"}
 SKIP_TEXT={"quantization only":"quantization","adapter or LoRA":"LoRA","merge":"merge","community fine-tune":"fine-tune קהילתי",
            "adapter, merge or community variant":"גרסה קהילתית","not an official organisation":"לא מארגון רשמי",
            "model card without weight files":"כרטיס בלי משקולות","code release without a model":"release של קוד בלי מודל","dataset":"dataset"}
@@ -110,6 +111,8 @@ def model_lines(c):
     kinds=[KIND_SHORT[k] for k in c.get("kinds",[]) if k in KIND_SHORT]
     details=["מקור: "+" + ".join(kinds)] if kinds else []
     details+=card_text(c.get("card"))
+    press=(c.get("extra") or {}).get("press")
+    if press:details.append("דיווחו: "+isolate_text(", ".join(clean(o) for o,_ in press[:3])))
     paper=c.get("paper")
     if paper and len(paper)==2 and safe(paper[1],{"arxiv.org","huggingface.co"}):
         details.append(f'<a href="{esc(paper[1],quote=True)}">דוח טכני</a> ({isolate_text(paper[0])})')
@@ -130,7 +133,7 @@ def fmt(data, articles, failed, test, start, end):
     range_text=isolate_text(f"{start.astimezone(ZONE):%d.%m %H:%M}–{date:%d.%m %H:%M}")
     head=[f"<b>מעקב מודלי {isolate_text('AI')} | {short_date}</b>"+(" · הודעת ניסיון" if test else ""),
           f"חלון בדיקה: {range_text}, שעון ישראל.",
-          "", "<b>מודלים עם תאריך שחרור רשמי בחלון</b>"]
+          "", "<b>מודלים חדשים</b>"]
     models=[]
     for c in data.get('candidates',[]):
         if not clean(c.get('name')) or EXCLUDE.search(clean(c.get('name'))):continue
@@ -163,7 +166,7 @@ def fmt(data, articles, failed, test, start, end):
     for count in range(min(len(models),MAX_MODELS),-1,-1):
         body=list(head)
         for m in models[:count]:body+=m
-        if count==0:body.append("לא אותר מודל עם תאריך שחרור רשמי בחלון הזה.")
+        if count==0:body.append("לא אותר מודל חדש בחלון הזה.")
         if len(models)>count:body.append(f"ועוד {isolate_text(str(len(models)-count))} פריטים ביומן הריצה.")
         text=rtl_lines("\n".join(body+lines_h+foot))
         if len(text)<=LIMIT:return text,count,h

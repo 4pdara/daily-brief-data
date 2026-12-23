@@ -1,10 +1,10 @@
 """Keep a public rolling feed of the models the daily scan found, for the Tech-web model journal.
 
-Usage: python3 model_site_feed.py RESULT_JSON FEED_JSON
+Usage: python3 model_site_feed.py RESULT_JSON FEED_JSON [SEEN_JSON]
 
 RESULT_JSON is model-watch-results.json from model_watch.py. FEED_JSON is updated in place
 (created if missing). Only entries the Telegram digest would show are kept, links are limited
-to official https sources, and nothing in the feed is private: it lists public model releases.
+to official https sources (or, for press reports, to the articles), and nothing in the feed is private: it lists public model releases.
 """
 import datetime as dt
 import json
@@ -15,9 +15,11 @@ import sys
 from model_rules import host_allowed
 from model_sources import LINK_DOMAINS
 
-KINDS = {"announcement", "hf-new", "hf-weights", "github-release", "api-catalog", "changelog"}
+KINDS = {"announcement", "hf-new", "hf-weights", "github-release", "api-catalog", "changelog", "leaderboard", "press"}
 EXCLUDE = re.compile(r'ניצול חולש|פירוט מתקפה|חולשת יום אפס|הכנת נשק|ייצור נשק', re.I)
+LINK_ROLES = {"blog", "paper", "code", "demo"}
 KEEP_DAYS = 120
+SEEN_DAYS = 45
 MAX_ENTRIES = 400
 
 
@@ -35,6 +37,27 @@ def strings(items, n=6, size=60):
     return [clean(x, size) for x in (items or [])[:n] if clean(x, size)]
 
 
+def about(raw):
+    """The publisher's own words, benchmark table and links, as extracted from the card."""
+    if not isinstance(raw, dict):
+        return None
+    out = {}
+    if clean(raw.get('text'), 700):
+        out['text'] = clean(raw['text'], 700)
+    points = strings(raw.get('points'), 7, 300)
+    if points:
+        out['points'] = points
+    t = raw.get('table')
+    if isinstance(t, dict) and t.get('cols') and t.get('rows'):
+        out['table'] = {'cols': [clean(x, 48) for x in t['cols'][:12]],
+                        'rows': [[clean(x, 60) for x in r[:12]] for r in t['rows'][:10]],
+                        'more': int(t.get('more') or 0)}
+    links = {k: url(v) for k, v in (raw.get('links') or {}).items() if k in LINK_ROLES and url(v)}
+    if links:
+        out['links'] = links
+    return out or None
+
+
 def entry(c, seen_at):
     name = clean(c.get('name'), 110)
     kinds = sorted(set(c.get('kinds') or []) & KINDS)
@@ -48,7 +71,11 @@ def entry(c, seen_at):
         facts['context'] = card['context']
     if isinstance(card.get('moe'), list) and len(card['moe']) == 2 and all(isinstance(x, int) for x in card['moe']):
         facts['moe'] = card['moe']
-    for k in ('active', 'license', 'arch'):
+    if isinstance(card.get('bytes'), int) and card['bytes'] > 0:
+        facts['bytes'] = card['bytes']
+    if isinstance(card.get('langs'), list) and card['langs']:
+        facts['langs'] = strings(card['langs'], 200, 12)
+    for k in ('active', 'license', 'arch', 'task', 'library'):
         if card.get(k):
             facts[k] = clean(card[k], 40)
     if card.get('gated'):
@@ -73,6 +100,10 @@ def entry(c, seen_at):
         'url': url(c.get('url')),
         'paper': [clean(paper[0], 80), paper_link] if paper_link else None,
         'card': facts or None,
+        'about': about(card.get('about')),
+        'board': [clean(b[0], 60), b[1], b[2], clean(b[3], 8) or None] if isinstance(b := (c.get('extra') or {}).get('board'), list) and len(b) == 4 else None,
+        'press': [[clean(o, 40), u] for o, u in ((c.get('extra') or {}).get('press') or [])[:4]
+                  if url(u, {'news.google.com'})] or None,
         'gguf': strings(quant.get('gguf'), 4, 40),
         'mlx': bool(quant.get('mlx')),
         'local': strings(c.get('local'), 4),
@@ -85,7 +116,7 @@ def merge(old, new):
     """Same model seen again: keep the first date, add what is new."""
     out = dict(old)
     out['seen'] = new['seen']
-    for k in ('url', 'paper', 'card', 'variants', 'status'):
+    for k in ('url', 'paper', 'card', 'variants', 'status', 'about', 'board', 'press'):
         if new.get(k) and not out.get(k):
             out[k] = new[k]
     for k in ('kinds', 'sources', 'gguf', 'local', 'bench', 'news'):
@@ -116,8 +147,20 @@ def update(result, feed, now=None):
     }
 
 
+def update_seen(seen, visible, now=None):
+    """Remember every model page, table name and press subject this scan saw."""
+    cutoff = ((now or dt.datetime.now(dt.timezone.utc)) - dt.timedelta(days=SEEN_DAYS)).isoformat()
+    hf = {**(seen.get('hf') or {}), **(visible.get('hf') or {})}
+    orgs = sorted(set(seen.get('orgs') or []) | set(visible.get('orgs') or []))
+    boards = dict(seen.get('boards') or {})
+    for name, rows in (visible.get('boards') or {}).items():
+        boards[name] = sorted(set(boards.get(name) or []) | set(rows))
+    press = list(dict.fromkeys((visible.get('press') or []) + (seen.get('press') or [])))[:400]
+    return {'hf': {k: v for k, v in sorted(hf.items()) if str(v) >= cutoff}, 'orgs': orgs, 'boards': boards, 'press': press}
+
+
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         print(__doc__)
         return 2
     result = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
@@ -126,6 +169,10 @@ def main():
     out = update(result, feed)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    if len(sys.argv) == 4 and result.get('visible'):
+        path = Path(sys.argv[3])
+        seen = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+        path.write_text(json.dumps(update_seen(seen, result['visible']), ensure_ascii=False, indent=0) + '\n', encoding='utf-8')
     print(f"Site feed: {len(out['models'])} models kept, window {out['window']['start']} – {out['window']['end']}.")
     return 0
 

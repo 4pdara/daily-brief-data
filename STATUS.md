@@ -1,5 +1,13 @@
 # STATUS
 
+## 2026-12-23 – model watch finds more and carries content (branch, not merged)
+- Why: another agent reported six models on 22.12 and this scan found none of them. Hugging Face pages are created privately and opened days later, so the creation date misses them.
+- Detection: `site/seen-models.json` remembers what earlier scans saw. New now also means: an official Hugging Face page seen for the first time (created up to 30 days ago), a new name on four Artificial Analysis leaderboards, or a launch covered by three or more news sites (labelled as press reports). Zyphra is read from its sitemap.
+- Content, no AI (`scripts/model_card.py`): the maker's own text, highlight bullets, benchmark table and links, copied from the model card.
+- Checked on the 22.12 window: finds Dory2.0, ZONOS3-Small, RefineICL-2 and Mureka V9.6. Hy World 3 is found only when the press search returns three sites. WIZ.AI Unison is not found: its site has no dated page a script can read.
+- The committed seen-models.json leaves those models out on purpose, so the first run after merging reports them. Refresh it before a late merge, or models from the days between may repeat once.
+- Next: owner approval, merge. Merging changes the workflow file, which sends one labelled Telegram test.
+
 ## 2026-12-21 – model watch also feeds the Tech-web model journal
 - Why: the model journal on Tech-web (index.html) stopped updating after 15.12. Its cards were written by a separate morning job under the owner's account, which has not run since; nothing automatic fed the page.
 - Done: `scripts/model_site_feed.py` keeps a public rolling feed `site/models-feed.json` (120 days, official links only, same filter as the Telegram digest). The daily run of `model-watch-telegram.yml` saves its scan and commits the feed after the digest (even if Telegram fails). New manual mode `site` (scan + feed only, no Telegram, window 24/48/72 hours). Tests: `scripts/test_model_site_feed.py`.

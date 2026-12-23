@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test filters and digest format without contacting Telegram
-        run: python3 -m unittest -v scripts/test_model_watch.py scripts/test_model_site_feed.py scripts/test_telegram_rtl.py
+        run: python3 -m unittest -v scripts/test_model_watch.py scripts/test_model_site_feed.py scripts/test_model_card.py scripts/test_telegram_rtl.py
         env:
           PYTHONPATH: scripts
       - name: Check whether today's model digest was already sent
@@ -100,8 +100,8 @@ jobs:
           for attempt in 1 2 3; do
             git fetch --depth=1 "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}" main
             git checkout -q -B site-feed FETCH_HEAD
-            (cd scripts && python3 model_site_feed.py "$RESULT" ../site/models-feed.json)
-            git add site/models-feed.json
+            (cd scripts && python3 model_site_feed.py "$RESULT" ../site/models-feed.json ../site/seen-models.json)
+            git add site/models-feed.json site/seen-models.json
             if git diff --cached --quiet; then echo "Site feed unchanged."; exit 0; fi
             git commit -q -m "Update site model feed"
             if git push -q "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}" HEAD:main; then echo "Site feed pushed."; exit 0; fi
