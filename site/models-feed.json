@@ -1,12 +1,85 @@
 {
- "updated": "2026-12-22T06:33:33+00:00",
+ "updated": "2026-12-23T06:33:43+00:00",
  "window": {
-  "start": "2026-12-21T06:00:00+00:00",
-  "end": "2026-12-22T06:00:00+00:00"
+  "start": "2026-12-22T06:00:00+00:00",
+  "end": "2026-12-23T06:00:00+00:00"
  },
  "sourcesRead": 148,
  "sourcesTotal": 175,
  "models": [
+  {
+   "key": "cowtracker2",
+   "name": "cowtracker2",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-23T03:39:15+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / facebook"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/facebook/cowtracker2",
+   "paper": null,
+   "card": {
+    "license": "other"
+   },
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "gpt-6.3-astra",
+   "name": "GPT-6.3 Astra",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-22T19:00:00+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "announcement"
+   ],
+   "sources": [
+    "OpenAI"
+   ],
+   "variants": null,
+   "url": "https://openai.com/index/chatgpt-financial-services-updates",
+   "paper": null,
+   "card": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis",
+    "Vals AI Benchmarks"
+   ],
+   "news": []
+  },
+  {
+   "key": "weaverl-checkpoints",
+   "name": "WeaveRL-Checkpoints",
+   "status": "פתיחת משקולות למודל קיים",
+   "date": "2026-12-22T08:55:09+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "hf-weights"
+   ],
+   "sources": [
+    "Hugging Face / nvidia"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/nvidia/WeaveRL-Checkpoints",
+   "paper": null,
+   "card": {
+    "license": "other"
+   },
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "gpt-6.2-cyber",
    "name": "GPT-6.2 Cyber",
