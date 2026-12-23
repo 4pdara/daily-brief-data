@@ -144,14 +144,10 @@ BENCHMARKS = (
     ("Artificial Analysis Video Arena", "https://artificialanalysis.ai/text-to-video/arena"),
 )
 
-# Leaderboards read name by name: a name that was not there yesterday is a new
-# entry. This is how closed models without a dated announcement are found.
-BOARDS = (
-    ("Artificial Analysis Music (vocals)", "https://artificialanalysis.ai/music/leaderboard/vocals"),
-    ("Artificial Analysis Text to Speech", "https://artificialanalysis.ai/text-to-speech/leaderboard"),
-    ("Artificial Analysis Video", "https://artificialanalysis.ai/video/leaderboard/text-to-video"),
-    ("Artificial Analysis Image", "https://artificialanalysis.ai/image/leaderboard/text-to-image"),
-)
+# Leaderboards read name by name: a name that was not there yesterday is a new entry.
+# Empty on purpose: Artificial Analysis forbids automated reading of its pages (Terms
+# of Use 3.3), so only openly licensed tables may be added here.
+BOARDS = ()
 
 # Launch headlines across news sites (Google News, last day).
 PRESS_QUERIES = (
@@ -187,5 +183,5 @@ NOT_SCANNED = (
 # Hugging Face, GitHub, arXiv and the official docs hosts.
 LINK_DOMAINS = frozenset(
     [s[3] for s in OFFICIAL] + [c[2] for c in CHANGELOGS]
-    + ["huggingface.co", "github.com", "arxiv.org", "bigmodel.cn", "nvidia.com", "artificialanalysis.ai"]
+    + ["huggingface.co", "github.com", "arxiv.org", "bigmodel.cn", "nvidia.com"]
 )
