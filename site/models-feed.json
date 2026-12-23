@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-23T06:33:43+00:00",
+ "updated": "2026-12-23T09:44:33+00:00",
  "window": {
   "start": "2026-12-22T06:00:00+00:00",
   "end": "2026-12-23T06:00:00+00:00"
  },
- "sourcesRead": 148,
- "sourcesTotal": 175,
+ "sourcesRead": 153,
+ "sourcesTotal": 178,
  "models": [
   {
    "key": "cowtracker2",
@@ -21,10 +21,142 @@
    ],
    "variants": null,
    "url": "https://huggingface.co/facebook/cowtracker2",
-   "paper": null,
+   "paper": [
+    "arXiv",
+    "https://arxiv.org/abs/2612.37752v1"
+   ],
    "card": {
     "license": "other"
    },
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": [],
+   "about": {
+    "text": "CoWTracker2 tracks any set of query points through a video, forward and backward from any frame, at their exact sub-pixel positions. For every point and frame it predicts the 2D position, visibility, confidence, and the motion state: whether the point has moved in the 3D world since the query frame.",
+    "links": {
+     "paper": "https://arxiv.org/abs/2612.37752",
+     "code": "https://github.com/facebookresearch/cowtracker2",
+     "demo": "https://huggingface.co/spaces/facebook/cowtracker2"
+    }
+   }
+  },
+  {
+   "key": "lingsante-pulse-refineicl-2",
+   "name": "LingSante-Pulse-RefineICL-2",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-22T22:30:04+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/LingSante-Pulse-RefineICL-2",
+   "paper": null,
+   "card": {
+    "bytes": 1314954156,
+    "langs": [
+     "en"
+    ],
+    "license": "mitnc-1.0",
+    "task": "tabular-classification",
+    "library": "refineicl"
+   },
+   "about": {
+    "text": "RefineICL-2 is a general-purpose tabular foundation model for classification and regression. Give it a table of labeled examples and it predicts class probabilities or continuous values for new rows. The Thinking System adapts features and combines predictions using training data. The native Model uses the same frozen checkpoint with thinking=False. Thinking is enabled by default.",
+    "table": {
+     "cols": [
+      "Benchmark",
+      "Task",
+      "Splits",
+      "Native Elo",
+      "Native rank",
+      "Thinking Elo",
+      "Thinking rank"
+     ],
+     "rows": [
+      [
+       "TabArena full",
+       "Classification",
+       "594",
+       "1942.1",
+       "6/128",
+       "1999.5",
+       "2/128"
+      ],
+      [
+       "TabArena full",
+       "Regression",
+       "222",
+       "2329.6",
+       "7/125",
+       "2449.4",
+       "3/125"
+      ],
+      [
+       "BeyondArena core2k",
+       "Classification",
+       "1446",
+       "1420.3",
+       "5/55",
+       "1471.6",
+       "4/55"
+      ],
+      [
+       "BeyondArena core2k",
+       "Regression",
+       "554",
+       "1440.5",
+       "6/54",
+       "1556.7",
+       "4/54"
+      ],
+      [
+       "TabArena Lite",
+       "Classification",
+       "38",
+       "2021.6",
+       "3/128",
+       "2058.6",
+       "2/128"
+      ],
+      [
+       "TabArena Lite",
+       "Regression",
+       "13",
+       "2446.1",
+       "9/125",
+       "2584.5",
+       "7/125"
+      ],
+      [
+       "BeyondArena Lite",
+       "Classification",
+       "98",
+       "1439.6",
+       "5/55",
+       "1530.0",
+       "4/55"
+      ],
+      [
+       "BeyondArena Lite",
+       "Regression",
+       "44",
+       "1468.7",
+       "6/54",
+       "1543.4",
+       "5/54"
+      ]
+     ],
+     "more": 0
+    }
+   },
+   "board": null,
+   "press": null,
    "gguf": [],
    "mlx": false,
    "local": [],
@@ -54,6 +186,210 @@
     "Artificial Analysis",
     "Vals AI Benchmarks"
    ],
+   "news": [],
+   "about": {
+    "text": "Explore the new ChatGPT for Financial Services with GPT-6.3 Astra: stronger financial reasoning, improved financial search, company screening tools, and expanded financial data."
+   }
+  },
+  {
+   "key": "nvidia-nemotron-labs-dory2.0",
+   "name": "NVIDIA-Nemotron-Labs-Dory2.0-4B",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-22T17:51:58+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / nvidia"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16",
+   "paper": null,
+   "card": {
+    "params": 4116202816,
+    "context": 262144,
+    "bytes": 8232496512,
+    "langs": [
+     "en"
+    ],
+    "license": "openmdw-1.1",
+    "arch": "Dory2ForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16 is a 4B-parameter looped language model developed by NVIDIA. Built on a hybrid Gated DeltaProduct (GDP) and attention architecture and trained with Elastic Latent Recurrence, Dory2.0 scales inference compute by repeatedly applying a shared block of layers, increasing computation per token without adding parameters. The loop count can be adjusted during inference, allowing a single checkpoint to serve different compute budgets. In our evaluations, additional loops improve reasoning accuracy while reducing the number of generated tokens, enabling Dory2.0 to compete with substantially larger models. This model is ready for commercial or non-commercial use.",
+    "points": [
+     "Elastic Inference Compute: Adjust the loop count per request to balance accuracy and compute using a single checkpoint, without retraining or switching models. From one to four loops, AIME25 rises from 74.8 to 94.6 and SWE-bench Verified from 47.1 to 65.5.",
+     "Strong Accuracy at 4B: At four loops, Dory2.0-4B achieves the highest score among the compared models on τ³-Banking, AIME25, AIME26, IMO-AnswerBench and AA-LCR, including models with substantially more parameters (see Benchmarks).",
+     "Token-Efficient Reasoning: With looping, the model needs fewer generated tokens to solve a task. Extra computation per token goes into thinking in latent space rather than into longer outputs.",
+     "Lower Cost per Solved Task: Shorter outputs and higher task completion rates can offset the additional computation per token. At two loops, Dory2.0 reduces the cost per solved task on most of the benchmarks compared with one loop.",
+     "Memory-Efficient Looping: Dory2.0 supports last-loop key-value (KV) caching, which keeps a single cache per recurrent attention layer. When enabled, attention KV memory stays at the one-loop footprint, regardless of the inference loop count.",
+     "Self-Speculative Decoding: The same checkpoint drafts tokens at one loop and verifies them at a higher loop count, accelerating decoding without a separate draft model.",
+     "Multiple Formats: The model is available in BF16, NVFP4 and GGUF formats."
+    ],
+    "table": {
+     "cols": [
+      "Category",
+      "Benchmark",
+      "Dory2.0-4B K=1",
+      "Dory2.0-4B K=2",
+      "Dory2.0-4B K=3",
+      "Dory2.0-4B K=4",
+      "Qwen3.5 4B",
+      "Qwen3.5 9B",
+      "Gemma4 12B",
+      "Gemma4 26B-A4B",
+      "Qwen3.6 35B-A3B"
+     ],
+     "rows": [
+      [
+       "Agentic",
+       "GDPval (knowledge work, Elo)",
+       "651",
+       "878",
+       "941",
+       "943",
+       "424",
+       "546",
+       "657",
+       "752",
+       "987"
+      ],
+      [
+       "Agentic",
+       "τ³-Banking",
+       "10.7",
+       "18.4",
+       "20.0",
+       "19.7",
+       "5.0",
+       "7.2",
+       "8.6",
+       "13.7",
+       "9.5"
+      ],
+      [
+       "Agentic",
+       "Terminal-Bench 2.1",
+       "14.5",
+       "25.8",
+       "30.8",
+       "30.1",
+       "14.9",
+       "24.2",
+       "24.6",
+       "35.1",
+       "43.4"
+      ],
+      [
+       "Knowledge",
+       "HLE (Humanity's Last Exam)",
+       "8.5",
+       "13.7",
+       "15.7",
+       "15.8",
+       "11.3",
+       "15.4",
+       "13.7",
+       "17.8",
+       "19.2"
+      ],
+      [
+       "Knowledge",
+       "GPQA (graduate-level science)",
+       "65.7",
+       "72.5",
+       "74.6",
+       "75.6",
+       "77.7",
+       "80.9",
+       "73.4",
+       "80.4",
+       "85.4"
+      ],
+      [
+       "Math",
+       "AIME25",
+       "74.8",
+       "91.4",
+       "93.2",
+       "94.6",
+       "78.3",
+       "86.4",
+       "80.7",
+       "88.5",
+       "92.0"
+      ],
+      [
+       "Math",
+       "AIME26",
+       "72.8",
+       "89.6",
+       "91.4",
+       "93.4",
+       "80.9",
+       "86.5",
+       "82.3",
+       "87.0",
+       "92.1"
+      ],
+      [
+       "Math",
+       "IMO-AnswerBench (olympiad math)",
+       "59.2",
+       "76.6",
+       "81.4",
+       "82.8",
+       "65.5",
+       "70.7",
+       "65.6",
+       "76.0",
+       "80.4"
+      ],
+      [
+       "Coding",
+       "SciCode",
+       "20.3",
+       "32.4",
+       "35.2",
+       "35.2",
+       "25.8",
+       "28.2",
+       "37.9",
+       "40.3",
+       "37.2"
+      ],
+      [
+       "Coding",
+       "LiveCodeBench v6",
+       "57.8",
+       "72.8",
+       "76.0",
+       "77.4",
+       "56.7",
+       "66.5",
+       "76.2",
+       "79.9",
+       "79.3"
+      ]
+     ],
+     "more": 3
+    },
+    "links": {
+     "blog": "https://research.nvidia.com/labs/nemotron/dory2.0",
+     "paper": "https://arxiv.org/abs/2610.12582"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [
+    "nvidia"
+   ],
+   "mlx": false,
+   "local": [],
+   "bench": [],
    "news": []
   },
   {
@@ -76,6 +412,263 @@
    },
    "gguf": [],
    "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": [],
+   "about": {
+    "text": "WeaveRL policies are reinforcement-learning policies for robot manipulation that act through a scene-aware geometric fabric. In the surfel variant, during training and deployment, a GPU-accelerated surfel reconstruction of the scene is built online from depth images, and the fabric uses it to steer the robot away from collisions. The policy outputs end-effector goals and gripper commands, and the fabric turns them into collision-avoidant motion.",
+    "table": {
+     "cols": [
+      "Task",
+      "Teacher low-dimensional values",
+      "Student low-dimensional values"
+     ],
+     "rows": [
+      [
+       "pick_tabletop",
+       "62",
+       "52"
+      ],
+      [
+       "pick_clutter",
+       "80",
+       "52"
+      ],
+      [
+       "place_box",
+       "65",
+       "49"
+      ],
+      [
+       "place_shelf",
+       "63",
+       "49"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.18685"
+    }
+   }
+  },
+  {
+   "key": "zonos3",
+   "name": "ZONOS3-Small",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-22T00:00:00+00:00",
+   "seen": "2026-12-23T06:00:00+00:00",
+   "kinds": [
+    "announcement",
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / Zyphra",
+    "Zyphra"
+   ],
+   "variants": null,
+   "url": "https://www.zyphra.com/our-work/zonos3-small",
+   "paper": null,
+   "card": {
+    "params": 61486914496,
+    "context": 16384,
+    "moe": [
+     8,
+     256
+    ],
+    "bytes": 487270179646,
+    "langs": [
+     "af",
+     "am",
+     "ar",
+     "as",
+     "ast",
+     "az",
+     "ba",
+     "be",
+     "bg",
+     "bn",
+     "bo",
+     "br",
+     "bs",
+     "ca",
+     "ceb",
+     "ckb",
+     "cs",
+     "cy",
+     "da",
+     "de",
+     "el",
+     "en",
+     "eo",
+     "es",
+     "et",
+     "eu",
+     "fa",
+     "ff",
+     "fi",
+     "fil",
+     "fr",
+     "ga",
+     "gl",
+     "gu",
+     "ha",
+     "he",
+     "hi",
+     "hr",
+     "ht",
+     "hu",
+     "hy",
+     "id",
+     "ig",
+     "is",
+     "it",
+     "ja",
+     "jv",
+     "ka",
+     "kab",
+     "kam",
+     "kea",
+     "kk",
+     "km",
+     "kn",
+     "ko",
+     "ku",
+     "ky",
+     "la",
+     "lb",
+     "lg",
+     "ln",
+     "lo",
+     "lt",
+     "luo",
+     "lv",
+     "mg",
+     "mhr",
+     "mi",
+     "mk",
+     "ml",
+     "mn",
+     "mr",
+     "ms",
+     "mt",
+     "my",
+     "nb",
+     "ne",
+     "nl",
+     "nn",
+     "no",
+     "nso",
+     "ny",
+     "oc",
+     "om",
+     "or",
+     "pa",
+     "pl",
+     "ps",
+     "pt",
+     "ro",
+     "ru",
+     "rw",
+     "sa",
+     "sd",
+     "si",
+     "sk",
+     "sl",
+     "sn",
+     "so",
+     "sq",
+     "sr",
+     "su",
+     "sv",
+     "sw",
+     "ta",
+     "te",
+     "tg",
+     "th",
+     "tk",
+     "tl",
+     "tn",
+     "tr",
+     "ts",
+     "tt",
+     "ug",
+     "uk",
+     "umb",
+     "ur",
+     "uz",
+     "vi",
+     "wo",
+     "wuu",
+     "xh",
+     "yi",
+     "yo",
+     "yue",
+     "zh",
+     "zu"
+    ],
+    "license": "apache-2.0",
+    "arch": "Zonos3SmallForConditionalGeneration",
+    "task": "any-to-any",
+    "library": "zonos3"
+   },
+   "about": {
+    "text": "ZONOS3-Small is Zyphra's open-source Mixture-of-Experts (MoE) audio-language model with 61 billion total parameters and 3.9 billion active. Built on a 48-layer hybrid Gated DeltaNet + global attention latent-MoE backbone paired with the 15 fps, 10-codebook, 44.1 kHz Zyphra Audio Codec 1 (ZAC 1), ZONOS3-Small handles text-to-speech (TTS), automatic speech recognition (ASR), and general audio understanding (Omni) in a single unified model across 100+ speech languages and 195 translation languages.",
+    "points": [
+     "Controllable TTS, Voice Cloning & Voice Design",
+     "Clone a voice zero-shot from one or several reference clips (up to 240 seconds total, with or without transcripts) or design a voice from a written description (e.g., \"Whispering, close to the mic asmr speaker\").",
+     "Steer delivery and recording environment via the system prompt / instructions (e.g., \"close miked delivery at full bandwidth in a professional recording studio\").",
+     "Use natural-language inline tags such as [laughs], [dog barking in the background], [nvidia pronounced en vi dee uh], [seething and growling with rage], or [clears throat and pauses], alongside 65 canonical non-speech sound events ([Laughter], [Sigh], [Gasp], etc.) and timed [pause:x] gaps.",
+     "Generate multi-speaker dialogues and full scenes with [speaker:1], [speaker:2], ... labels, each with its own reference clip or inline character/environment description.",
+     "Prompt-Controlled & Descriptive ASR + Speech Translation",
+     "Control transcription output format via the system prompt—from clean transcripts and speaker turns to language-switch tagging, structured YAML/JSON utterance cards, or rich descriptive ASR:"
+    ],
+    "table": {
+     "cols": [
+      "Benchmark",
+      "ZONOS3-Small",
+      "Qwen4-35B-A3B + ZONOS3-Small (Tool)"
+     ],
+     "rows": [
+      [
+       "MMAU (1,000 test-mini)",
+       "74.9%",
+       "81.1%"
+      ],
+      [
+       "MMAR",
+       "64.0%",
+       "73.9%"
+      ],
+      [
+       "Big Bench Audio",
+       "79.4%",
+       "99.1%"
+      ],
+      [
+       "MMSU (after reasoning; tool on 1,600 / 5,000)",
+       "63.9%",
+       "84.2%"
+      ],
+      [
+       "MMAU-Pro (tool on 1,100 / 5,304)",
+       "55.3%",
+       "66.6%"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "blog": "https://www.zyphra.com/our-work/zonos3-small",
+     "code": "https://github.com/Zyphra/ZONOS3-Small"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [
+    "ggml-org"
+   ],
+   "mlx": true,
    "local": [],
    "bench": [],
    "news": []

@@ -58,6 +58,7 @@
 "SteelmanLabs/Dexter-1-0.8B": "2026-12-10T13:37:26.000Z",
 "Zyphra/ZAYA1.5-8B-Diffusion": "2026-12-09T13:01:37.000Z",
 "Zyphra/ZAYA1.5-8B-Diffusion-GGUF": "2026-12-09T20:49:17.000Z",
+"Zyphra/ZONOS3-Small": "2026-12-17T10:29:15.000Z",
 "Zyphra/zyphra-fusealign-v2": "2026-12-18T16:37:41.000Z",
 "aimlapi/Muse-Glimmer-1.5-30B-Uncensored-Abliterated": "2026-12-19T12:26:16.000Z",
 "allenai/DR-Tulu2-4B": "2026-11-30T10:42:06.000Z",
@@ -152,6 +153,7 @@
 "inclusionAI/LemonDecider-4B-preview": "2026-12-03T10:18:04.000Z",
 "inclusionAI/Ling-3.2-air": "2026-11-23T03:55:12.000Z",
 "inclusionAI/Ling-3.2-flash": "2026-12-07T02:55:30.000Z",
+"inclusionAI/LingSante-Pulse-RefineICL-2": "2026-12-22T03:05:57.000Z",
 "inclusionAI/Ming-Image-0.2-Design": "2026-11-25T04:02:44.000Z",
 "inclusionAI/Ming-Image-0.2-Design-Layer": "2026-11-25T04:07:07.000Z",
 "inclusionAI/Qwen3.8-27B-UBTree": "2026-12-01T11:35:57.000Z",
@@ -226,6 +228,9 @@
 "nvidia/MiniMax-H3-FP8": "2026-11-25T17:37:00.000Z",
 "nvidia/MiniMax-H3-NVFP4": "2026-11-25T17:36:23.000Z",
 "nvidia/NV-KERMT-70M-v2-1": "2026-12-11T19:13:44.000Z",
+"nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16": "2026-12-20T00:56:37.000Z",
+"nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-GGUF": "2026-12-22T16:14:25.000Z",
+"nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4": "2026-12-20T00:57:35.000Z",
 "nvidia/Nemotron-Labs-Cascade-3-30B-A3B": "2026-12-18T05:31:50.000Z",
 "nvidia/Qwen4-35B-A3B-FP4-Local": "2026-12-16T03:50:17.000Z",
 "nvidia/Qwen4-35B-A3B-NVFP4": "2026-12-14T20:00:33.000Z",
@@ -337,8 +342,8 @@
 ],
 "boards": {},
 "press": [
-"claude-opus-5.6",
 "gpt-6.2-cyber",
+"claude-opus-5.6",
 "kimi-k3.2-flash",
 "opus-5.6"
 ]
