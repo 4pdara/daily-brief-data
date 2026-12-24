@@ -1,12 +1,1963 @@
 {
- "updated": "2026-12-23T09:44:33+00:00",
+ "updated": "2026-12-24T06:33:42+00:00",
  "window": {
-  "start": "2026-12-22T06:00:00+00:00",
-  "end": "2026-12-23T06:00:00+00:00"
+  "start": "2026-12-23T06:00:00+00:00",
+  "end": "2026-12-24T06:00:00+00:00"
  },
  "sourcesRead": 153,
  "sourcesTotal": 178,
  "models": [
+  {
+   "key": "agent-venus-35ba3b",
+   "name": "Agent-Venus-35BA3B",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-24T06:00:00+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/Agent-Venus-35BA3B",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "agent-venus-125ba6b",
+   "name": "Agent-Venus-125BA6B",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-24T06:00:00+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/Agent-Venus-125BA6B",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "hy4.1-flash",
+   "name": "Hy4.1 flash",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-24T04:01:42+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "api-catalog",
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / tencent",
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/tencent/Hy4.1-flash",
+   "paper": null,
+   "card": {
+    "params": 220257630765,
+    "context": 1048576,
+    "moe": [
+     16,
+     512
+    ],
+    "bytes": 440533923580,
+    "license": "tencent-hy-license",
+    "arch": "HYV4FlashForConditionalGeneration",
+    "task": "image-text-to-text",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Hy4.1 flash is our most cost-effective Hy model to date, featuring 220B total parameters (including 64B Engram parameters) with just 12B active parameters per token. It natively accepts text and image inputs, generates text, and supports a context window of up to 1M tokens.",
+    "table": {
+     "cols": [
+      "Category",
+      "Benchmark",
+      "#Shots",
+      "Hy4.1 flash Base",
+      "Hy4 Base",
+      "Hy3 preview Base",
+      "DeepSeek-V4-flash-Base",
+      "DeepSeek-V4-Pro-Base"
+     ],
+     "rows": [
+      [
+       "Knowledge",
+       "MMLU†",
+       "5",
+       "88.7",
+       "91.6",
+       "87.5",
+       "89.7",
+       "91.1"
+      ],
+      [
+       "",
+       "MMLU-Pro†",
+       "5",
+       "71.1",
+       "73.9",
+       "65.8",
+       "68.6",
+       "73.4"
+      ],
+      [
+       "",
+       "MMLU-Redux†",
+       "5",
+       "87.6",
+       "90.6",
+       "87.0",
+       "88.8",
+       "90.2"
+      ],
+      [
+       "",
+       "SuperGPQA†",
+       "5",
+       "57.8",
+       "62.7",
+       "52.3",
+       "52.5",
+       "54.8"
+      ],
+      [
+       "",
+       "C-Eval†",
+       "5",
+       "92.0",
+       "95.0",
+       "90.1",
+       "91.9",
+       "93.4"
+      ],
+      [
+       "",
+       "CMMLU†",
+       "5",
+       "91.6",
+       "93.1",
+       "89.6",
+       "89.8",
+       "90.7"
+      ],
+      [
+       "",
+       "SimpleQA",
+       "5",
+       "37.5",
+       "57.2",
+       "26.4",
+       "31.3",
+       "52.1"
+      ],
+      [
+       "",
+       "Chinese-SimpleQA†",
+       "5",
+       "74.6",
+       "83.9",
+       "69.6",
+       "71.9",
+       "76.6"
+      ],
+      [
+       "",
+       "AGIEval (English)†",
+       "3",
+       "75.4",
+       "79.3",
+       "76.0",
+       "76.3",
+       "78.2"
+      ],
+      [
+       "",
+       "AGIEval (Chinese)†",
+       "3",
+       "90.6",
+       "91.2",
+       "87.8",
+       "88.5",
+       "89.8"
+      ]
+     ],
+     "more": 17
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step596047",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step596047",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:24+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step596047",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step536000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step536000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:21+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step536000",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step477000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step477000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:17+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step477000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 477,000, after approximately 16.005 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step417000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step417000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:14+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step417000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 417,000, after approximately 13.992 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step358000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step358000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:11+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step358000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 358,000, after approximately 12.012 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step298000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step298000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:07+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step298000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 298,000, after approximately 9.999 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step238000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step238000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:52:03+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step238000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 238,000, after approximately 7.986 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step179000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step179000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:58+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step179000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 179,000, after approximately 6.006 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step119000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step119000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:55+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step119000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 119,000, after approximately 3.993 trillion tokens.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrain-step060000",
+   "name": "Sage-NCP-Preview-9B-Pretrain-step060000",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:50+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Pretrain-step060000",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "We saved this checkpoint at pretraining step 60,000, after approximately 2.013 trillion tokens. It includes the token embedding renormalization performed at this step.",
+    "table": {
+     "cols": [
+      "Step",
+      "Tokens (trillions)",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "60,000",
+       "2.013",
+       "53.05",
+       "13.28"
+      ],
+      [
+       "119,000",
+       "3.993",
+       "67.01",
+       "17.49"
+      ],
+      [
+       "179,000",
+       "6.006",
+       "69.61",
+       "18.48"
+      ],
+      [
+       "238,000",
+       "7.986",
+       "70.28",
+       "18.10"
+      ],
+      [
+       "298,000",
+       "9.999",
+       "69.99",
+       "18.58"
+      ],
+      [
+       "358,000",
+       "12.012",
+       "72.21",
+       "19.81"
+      ],
+      [
+       "417,000",
+       "13.992",
+       "70.95",
+       "20.50"
+      ],
+      [
+       "477,000",
+       "16.005",
+       "71.10",
+       "20.40"
+      ],
+      [
+       "536,000",
+       "17.985",
+       "73.40",
+       "20.98"
+      ],
+      [
+       "596,047",
+       "20.000",
+       "71.92",
+       "21.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-pretrainmerge",
+   "name": "Sage-NCP-Preview-9B-PretrainMerge",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:47+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-PretrainMerge",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-PretrainMerge is the starting point for mid-training. We averaged four checkpoints from the end of pretraining on 20 trillion tokens. Each checkpoint contributed 25% of the final weights.",
+    "table": {
+     "cols": [
+      "Checkpoint",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "Pretrain step 596,047",
+       "71.92",
+       "21.62"
+      ],
+      [
+       "PretrainMerge",
+       "73.63",
+       "22.62"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-midtrain",
+   "name": "Sage-NCP-Preview-9B-Midtrain",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:44+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Midtrain",
+   "paper": null,
+   "card": {
+    "params": 8896598298,
+    "context": 8192,
+    "bytes": 17793310462,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Midtrain is the checkpoint at step 96,000 of mid-training. We produced Base by averaging three earlier checkpoints from the same training run, at steps 68,000, 76,000, and 92,000.",
+    "table": {
+     "cols": [
+      "Checkpoint",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "PretrainMerge",
+       "73.63",
+       "22.62"
+      ],
+      [
+       "Midtrain",
+       "70.95",
+       "24.84"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-agentic",
+   "name": "Sage-NCP-Preview-9B-Base-Agentic",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:41+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Base-Agentic",
+   "paper": null,
+   "card": {
+    "params": 8896602394,
+    "context": 262144,
+    "bytes": 35586522068,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Base-Agentic is an 8.9B-parameter base model trained on a mixture of agent trajectories and general knowledge data. It retains the 262,144-token context window and YaRN settings of Base-Long.",
+    "table": {
+     "cols": [
+      "Checkpoint",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "Base-Long",
+       "70.88",
+       "26.51"
+      ],
+      [
+       "Base-Agentic",
+       "69.02",
+       "23.39"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-long",
+   "name": "Sage-NCP-Preview-9B-Base-Long",
+   "status": "preview רשמי",
+   "date": "2026-12-24T03:51:38+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Base-Long",
+   "paper": null,
+   "card": {
+    "params": 8896602394,
+    "context": 262144,
+    "bytes": 35586522068,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Base-Long extends the context window of Base from 8,192 to 262,144 tokens. We continued training Base on long sequences for 3,000 steps using YaRN.",
+    "table": {
+     "cols": [
+      "Checkpoint",
+      "C-Eval accuracy",
+      "NQ-Open F1"
+     ],
+     "rows": [
+      [
+       "Base-Long",
+       "70.88",
+       "26.51"
+      ],
+      [
+       "Base-Agentic",
+       "69.02",
+       "23.39"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp",
+   "name": "Sage-NCP-Preview-9B-Base",
+   "status": "preview רשמי",
+   "date": "2026-12-23T19:14:30+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": 2,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Instruct",
+   "paper": null,
+   "card": {
+    "params": 8896602394,
+    "context": 262144,
+    "bytes": 17793318502,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Instruct follows instructions, answers questions, writes code, and can request tool calls. Its chat template defaults to direct answers. We recommend enabling thinking mode with enable_thinking=True, especially for mathematics, coding, and complex reasoning tasks.",
+    "table": {
+     "cols": [
+      "Benchmark",
+      "Metric",
+      "Sage 9B",
+      "Qwen3.5",
+      "ZGCM-1",
+      "MiMo",
+      "Olmo 3",
+      "Nemotron",
+      "Ministral 3"
+     ],
+     "rows": [
+      [
+       "IFEval",
+       "Strict accuracy",
+       "81.15",
+       "91.50",
+       "75.42",
+       "52.31",
+       "77.90",
+       "70.80",
+       "74.49"
+      ],
+      [
+       "IFBench",
+       "Loose accuracy",
+       "65.33",
+       "64.50",
+       "32.33",
+       "23.00",
+       "30.00",
+       "20.00",
+       "35.67"
+      ],
+      [
+       "Mean (2)",
+       "",
+       "73.24",
+       "78.00",
+       "53.88",
+       "37.66",
+       "53.95",
+       "45.40",
+       "55.08"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-blender",
+   "name": "Sage-NCP-Preview-9B-Blender",
+   "status": "preview רשמי",
+   "date": "2026-12-23T19:11:43+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Blender",
+   "paper": null,
+   "card": {
+    "params": 8896602394,
+    "context": 262144,
+    "bytes": 17794893862,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Blender turns a description of an object into a standalone Python script for the Blender 5.0 API. To construct the geometry, review the script and run it in a fresh Blender scene. The quick start uses the 3DCodeBench system prompt with thinking disabled.",
+    "table": {
+     "cols": [
+      "Metric",
+      "NCP (Off)",
+      "27B (Off)",
+      "35B-A3B (Off)",
+      "27B (xHigh)",
+      "35B-A3B (xHigh)"
+     ],
+     "rows": [
+      [
+       "DINOv2, corresponding views ↑",
+       "0.336767",
+       "0.252051",
+       "0.348352",
+       "0.310236",
+       "0.378879"
+      ],
+      [
+       "DINOv2, best match ↑",
+       "0.346199",
+       "0.257648",
+       "0.357411",
+       "0.317989",
+       "0.388907"
+      ],
+      [
+       "DINOv3, corresponding views ↑",
+       "0.384108",
+       "0.284552",
+       "0.389484",
+       "0.352864",
+       "0.427364"
+      ],
+      [
+       "DINOv3, best match ↑",
+       "0.394303",
+       "0.290014",
+       "0.397932",
+       "0.360271",
+       "0.436749"
+      ],
+      [
+       "SigLIP 2, corresponding views ↑",
+       "0.650657",
+       "0.475521",
+       "0.599634",
+       "0.527865",
+       "0.636370"
+      ],
+      [
+       "SigLIP 2, best match ↑",
+       "0.655015",
+       "0.478228",
+       "0.603013",
+       "0.530946",
+       "0.640519"
+      ],
+      [
+       "CD, fixed orientation ↓",
+       "0.227761",
+       "0.414502",
+       "0.270448",
+       "0.358369",
+       "0.289805"
+      ],
+      [
+       "CD, minimum of four orientations ↓",
+       "0.191636",
+       "0.401133",
+       "0.244519",
+       "0.275200",
+       "0.192221"
+      ],
+      [
+       "Uni3D, shape similarity ↑",
+       "0.341353",
+       "0.238245",
+       "0.360936",
+       "0.319256",
+       "0.416056"
+      ],
+      [
+       "Uni3D, text–shape similarity ↑",
+       "0.185504",
+       "0.129764",
+       "0.182015",
+       "0.160947",
+       "0.210177"
+      ]
+     ],
+     "more": 2
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "sage-ncp-agent",
+   "name": "Sage-NCP-Preview-9B-Agent",
+   "status": "preview רשמי",
+   "date": "2026-12-23T19:11:43+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / internlm"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/internlm/Sage-NCP-Preview-9B-Agent",
+   "paper": null,
+   "card": {
+    "params": 8896602394,
+    "context": 262144,
+    "bytes": 17794893710,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "SageNCPForCausalLM",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Sage-NCP-Preview-9B-Agent is fine-tuned for multi-step tool use. It can request a tool call, inspect the result, and decide what to do next. Your application validates and executes each authorized call, then returns the result to the model. The chat template enables thinking mode by default.",
+    "table": {
+     "cols": [
+      "Benchmark",
+      "Metric",
+      "Sage-NCP-Preview-9B-Agent",
+      "Qwen3.5-9B",
+      "Ministral-3-8B-Reasoning-2512",
+      "Granite4.2-8B",
+      "Gemma 4 12B IT"
+     ],
+     "rows": [
+      [
+       "AutomationBench",
+       "Strict pass rate",
+       "15.17",
+       "4.67",
+       "0.17",
+       "1.17",
+       "10.50"
+      ],
+      [
+       "SkillsBench (Text)",
+       "Mean reward",
+       "19.04",
+       "8.65",
+       "2.56",
+       "10.47",
+       "24.95"
+      ],
+      [
+       "WorkspaceBench Lite (Text)",
+       "Micro rubric pass",
+       "33.12",
+       "39.87",
+       "10.19",
+       "26.82",
+       "29.26"
+      ],
+      [
+       "τ³-Bench Banking",
+       "Pass@1",
+       "20.62",
+       "10.31",
+       "9.27",
+       "9.28",
+       "11.34"
+      ],
+      [
+       "GDPval (Text)",
+       "Normalized rubric",
+       "53.45",
+       "54.80",
+       "30.64",
+       "57.95",
+       "49.71"
+      ],
+      [
+       "Terminal-Bench v2.1",
+       "Pass@1",
+       "16.46",
+       "30.38",
+       "10.13",
+       "25.32",
+       "24.05"
+      ],
+      [
+       "SWE-Bench Pro Verified",
+       "Resolved rate",
+       "26.95",
+       "31.60",
+       "2.46",
+       "32.83",
+       "21.34"
+      ],
+      [
+       "DeepSearchQA",
+       "Mean F1",
+       "33.15",
+       "36.47",
+       "24.75",
+       "30.88",
+       "40.14"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "paper": "https://arxiv.org/abs/2609.10715"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "glm-5.4",
+   "name": "GLM-5.4",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-23T15:32:13+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / zai-org"
+   ],
+   "variants": 2,
+   "url": "https://huggingface.co/zai-org/GLM-5.4-BF16",
+   "paper": null,
+   "card": {
+    "params": 753985860610,
+    "context": 1048576,
+    "moe": [
+     8,
+     256
+    ],
+    "bytes": 1507980161084,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "other",
+    "arch": "GlmLoopForConditionalGeneration",
+    "task": "text-generation",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "GLM-5.4 is our first flagship model built on the Loop Transformer architecture, reaching intelligence levels comparable to 2T-3T parameter models.",
+    "links": {
+     "blog": "https://z.ai/blog/glm-5.4",
+     "paper": "https://arxiv.org/abs/2602.15763"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [
+    "LM Studio",
+    "Ollama Library"
+   ],
+   "bench": [
+    "Artificial Analysis"
+   ],
+   "news": []
+  },
+  {
+   "key": "longtail-tts",
+   "name": "longtail-tts",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-23T10:26:38+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / SakanaAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/SakanaAI/longtail-tts",
+   "paper": null,
+   "card": {
+    "params": 1916676352,
+    "bytes": 4515695612,
+    "langs": [
+     "ja"
+    ],
+    "license": "longtail-tts-nc",
+    "arch": "Qwen3TTSForConditionalGeneration",
+    "task": "text-to-speech"
+   },
+   "about": {
+    "text": "LongTail-TTS is a Japanese text-to-speech model built on Qwen3-TTS 1.7B that accurately pronounces rare and literary kanji words directly from plain text without ruby annotations or pronunciation hints. It generates 24 kHz mono audio with a single built-in voice (ref_audio).",
+    "links": {
+     "code": "https://github.com/SakanaAI/longtail-tts"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "mergebench-vl",
+   "name": "MergeBench-VL",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-23T06:55:50+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/MergeBench-VL",
+   "paper": null,
+   "card": {
+    "bytes": 190716769872,
+    "license": "apache-2.0"
+   },
+   "about": {
+    "text": "MergeBench-VL is a benchmark for evaluating multimodal model merging across diverse capabilities. We release 12 task-specific expert checkpoints fine-tuned from two multimodal foundation models, Qwen3.5-9B and Gemma-4-12B-IT, covering six domains: Grounding, Chart, VQA, OCR, GUI, and Embodied.",
+    "table": {
+     "cols": [
+      "Expert",
+      "Qwen3.5-9B LR",
+      "Qwen3.5-9B Epochs",
+      "Qwen3.5-9B Max tokens",
+      "Gemma-4-12B-IT LR",
+      "Gemma-4-12B-IT Epochs",
+      "Gemma-4-12B-IT Max tokens"
+     ],
+     "rows": [
+      [
+       "Grounding",
+       "1e-6",
+       "1",
+       "10,000",
+       "1e-6",
+       "1",
+       "10,000"
+      ],
+      [
+       "Chart",
+       "1e-5",
+       "2",
+       "10,000",
+       "1e-6",
+       "1",
+       "39,552"
+      ],
+      [
+       "VQA",
+       "1e-5",
+       "2",
+       "10,000",
+       "1e-6",
+       "1",
+       "10,000"
+      ],
+      [
+       "OCR",
+       "1e-5",
+       "2",
+       "16,384",
+       "1e-6",
+       "1",
+       "10,000"
+      ],
+      [
+       "GUI",
+       "2.5e-6",
+       "1",
+       "10,000",
+       "2.5e-6",
+       "1",
+       "10,000"
+      ],
+      [
+       "Embodied",
+       "5e-6",
+       "1",
+       "10,000",
+       "1e-6",
+       "1",
+       "10,000"
+      ]
+     ],
+     "more": 0
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "cowtracker2",
    "name": "cowtracker2",
@@ -41,6 +1992,43 @@
      "demo": "https://huggingface.co/spaces/facebook/cowtracker2"
     }
    }
+  },
+  {
+   "key": "inkling-2",
+   "name": "Inkling 2 Small",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-23T00:00:00+00:00",
+   "seen": "2026-12-24T06:00:00+00:00",
+   "kinds": [
+    "announcement"
+   ],
+   "sources": [
+    "Thinking Machines Lab"
+   ],
+   "variants": null,
+   "url": "https://thinkingmachines.ai/blog/taming-reward-seeking/",
+   "paper": null,
+   "card": null,
+   "about": {
+    "text": "How we measured and mitigated reward-seeking misbehavior during training of Inkling 2 Small and Mini."
+   },
+   "board": null,
+   "press": null,
+   "gguf": [
+    "mradermacher"
+   ],
+   "mlx": false,
+   "local": [
+    "LM Studio",
+    "Ollama Library",
+    "sglang"
+   ],
+   "bench": [
+    "Artificial Analysis",
+    "Artificial Analysis Speech to Speech",
+    "SWE Atlas"
+   ],
+   "news": []
   },
   {
    "key": "lingsante-pulse-refineicl-2",
