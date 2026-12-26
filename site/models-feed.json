@@ -1,12 +1,332 @@
 {
- "updated": "2026-12-25T06:36:51+00:00",
+ "updated": "2026-12-26T06:33:28+00:00",
  "window": {
-  "start": "2026-12-24T06:00:00+00:00",
-  "end": "2026-12-25T06:00:00+00:00"
+  "start": "2026-12-25T06:00:00+00:00",
+  "end": "2026-12-26T06:00:00+00:00"
  },
- "sourcesRead": 137,
- "sourcesTotal": 160,
+ "sourcesRead": 153,
+ "sourcesTotal": 178,
  "models": [
+  {
+   "key": "hyra-results",
+   "name": "Hyra-results",
+   "status": "גרסה ב-GitHub",
+   "date": "2026-12-26T05:19:53+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "github-release"
+   ],
+   "sources": [
+    "GitHub / Tencent-Hunyuan"
+   ],
+   "variants": null,
+   "url": "https://github.com/Tencent-Hunyuan/Hyra-results/releases/tag/hydenovo-weights",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "paddlescience",
+   "name": "PaddleScience",
+   "status": "גרסה ב-GitHub",
+   "date": "2026-12-26T04:08:20+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "github-release"
+   ],
+   "sources": [
+    "GitHub / PaddlePaddle"
+   ],
+   "variants": null,
+   "url": "https://github.com/PaddlePaddle/PaddleScience/releases/tag/v2.0.0",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "ling-3.3-flash",
+   "name": "Ling-3.3-flash",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-25T16:51:22+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/Ling-3.3-flash",
+   "paper": null,
+   "card": {
+    "params": 564465283888,
+    "context": 1048576,
+    "moe": [
+     8,
+     512
+    ],
+    "bytes": 566681940319,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "mit",
+    "arch": "BailingMoeV3VLForConditionalGeneration",
+    "task": "image-text-to-text"
+   },
+   "about": {
+    "text": "We introduce Ling-3.3-flash, a native multimodal mixture-of-experts model with 560B total parameters and 25B active per token. It supports text, image, and video inputs in a 1M-token context window. At the same parameter scale as Ling-3.2-flash, Ling-3.3-flash scores 41 on the Artificial Analysis Intelligence Index v5.1.1, up 11 points from 30.",
+    "table": {
+     "cols": [
+      "Architecture Parameter Scale",
+      "Hybrid-linear MoE Total 560B, Activated 25B"
+     ],
+     "rows": [
+      [
+       "Number of Transformer Layers",
+       "72"
+      ],
+      [
+       "Attention Layer Composition",
+       "63 KDA + 9 CSA (7:1)"
+      ],
+      [
+       "Number of Dense Layers",
+       "4"
+      ],
+      [
+       "Number of Routed Experts",
+       "512"
+      ],
+      [
+       "Number of Shared Experts",
+       "1"
+      ],
+      [
+       "Number of Activated Experts",
+       "8"
+      ],
+      [
+       "Number of Indexer Heads",
+       "32"
+      ],
+      [
+       "Indexer Compression Ratio",
+       "4"
+      ],
+      [
+       "Indexer Top-k",
+       "2048"
+      ],
+      [
+       "Number of Attention Heads",
+       "64"
+      ]
+     ],
+     "more": 4
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis"
+   ],
+   "news": []
+  },
+  {
+   "key": "deepseek-v4.1-flash-dspine2-b8",
+   "name": "DeepSeek-V4.1-Flash-1214-DSpine2-b8",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-25T15:54:43+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / tencent"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/tencent/DeepSeek-V4.1-Flash-1214-DSpine2-b8",
+   "paper": null,
+   "card": {
+    "params": 14387381739,
+    "context": 1048576,
+    "moe": [
+     6,
+     384
+    ],
+    "bytes": 8335791692,
+    "license": "apache-2.0",
+    "arch": "DeepseekV4DSpine2DraftModel",
+    "task": "text-generation"
+   },
+   "about": {
+    "text": "This repository contains the DSpine2 parallel speculative draft model (B = 8 draft tokens) for DeepSeek-V4.1-Flash-1214.",
+    "points": [
+     "In-Place Sparse MLA Memory. Reads the target model's sparse MLA attention cache directly in place together with a compact local sliding window, retaining long-range context retrieval across 128K tokens without a growing draft KV cache.",
+     "Token Spine. Passes sparse token expectations in the target's native embedding space before the upper MoE feed-forward stages, allowing downstream draft positions to condition on earlier lexical choices within a single parallel pass.",
+     "Fused Readout. Reuses the target's frozen token embeddings and LM head for parallel candidate shortlisting and lightweight one-hop predecessor refinement inside one static CUDA Graph.",
+     "Performance. Outperforms official DSpark across every text and multimodal domain on SpecDiag at matched B = 5, and scales cleanly to B = 8 to reach 4.42 Workflow-Weighted mean accepted length (+24%–29% on text over native DSpark) while sustaining 82.3% conditional acceptance at slot 8."
+    ],
+    "links": {
+     "code": "https://github.com/Tencent/DSpine"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "kimi-k3.2-flash",
+   "name": "Kimi K3.2 Flash",
+   "status": "נוסף לקטלוג API",
+   "date": "2026-12-25T13:57:46+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis"
+   ],
+   "news": []
+  },
+  {
+   "key": "qwen4-dspine2-b8",
+   "name": "Qwen4-35B-A3B-DSpine2-b8",
+   "status": "פתיחת משקולות למודל קיים",
+   "date": "2026-12-25T12:24:11+00:00",
+   "seen": "2026-12-26T06:00:00+00:00",
+   "kinds": [
+    "hf-weights"
+   ],
+   "sources": [
+    "Hugging Face / tencent"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/tencent/Qwen4-35B-A3B-DSpine2-b8",
+   "paper": null,
+   "card": {
+    "params": 561003636,
+    "context": 1048576,
+    "bytes": 1122088024,
+    "active": "3B",
+    "license": "apache-2.0",
+    "arch": "Qwen4DSpine2DraftModel",
+    "task": "text-generation"
+   },
+   "about": {
+    "text": "This repository contains the DSpine2 parallel speculative draft model (B = 7 draft tokens) for Qwen/Qwen4-35B-A3B.",
+    "points": [
+     "Dual-Path Memory. Reads the target model's sparse attention cache directly in place while advancing its recurrent GDN linear states across draft positions in parallel. This pairs distant context lookup with query-resolved state without allocating a separate draft KV cache.",
+     "Token Spine. Passes sparse token expectations in the target's native embedding space before the upper feed-forward layers, allowing downstream draft positions to condition on earlier lexical choices within a single parallel pass.",
+     "Fused Readout. Reuses the target's frozen token embeddings and LM head for parallel candidate shortlisting and lightweight one-hop predecessor refinement inside one static CUDA Graph.",
+     "Performance. DSpine2 reaches 4.74 mean accepted length across eight benchmarks, avoids the long-context drop of sliding-window drafters beyond 2K tokens, and delivers up to 3.15× end-to-end decoding speedup in SGLang."
+    ],
+    "table": {
+     "cols": [
+      "Model",
+      "Code & SWE",
+      "Agent & Struct.",
+      "Math & STEM",
+      "RAG & Chat",
+      "Overall (Greedy)",
+      "Overall (Sampling)"
+     ],
+     "rows": [
+      [
+       "Native MTP-617",
+       "2.76",
+       "2.74",
+       "2.55",
+       "2.54",
+       "2.67",
+       "2.60"
+      ],
+      [
+       "DFlash2-B",
+       "3.65",
+       "3.38",
+       "3.17",
+       "2.84",
+       "3.05",
+       "2.93"
+      ],
+      [
+       "DFlash2-C (B = 15)",
+       "3.91",
+       "3.55",
+       "3.29",
+       "2.89",
+       "3.15",
+       "3.02"
+      ],
+      [
+       "DMTP",
+       "4.16",
+       "4.07",
+       "3.45",
+       "3.32",
+       "3.83",
+       "3.67"
+      ],
+      [
+       "DSpine2",
+       "4.56",
+       "4.43",
+       "3.84",
+       "3.60",
+       "4.24",
+       "4.14"
+      ]
+     ],
+     "more": 0
+    },
+    "links": {
+     "code": "https://github.com/Tencent/DSpine"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "agent-venus-35ba3b",
    "name": "Agent-Venus-35BA3B",
