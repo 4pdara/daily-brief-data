@@ -1,12 +1,100 @@
 {
- "updated": "2026-12-29T06:33:37+00:00",
+ "updated": "2026-12-30T06:33:33+00:00",
  "window": {
-  "start": "2026-12-28T06:00:00+00:00",
-  "end": "2026-12-29T06:00:00+00:00"
+  "start": "2026-12-29T06:00:00+00:00",
+  "end": "2026-12-30T06:00:00+00:00"
  },
- "sourcesRead": 152,
+ "sourcesRead": 153,
  "sourcesTotal": 178,
  "models": [
+  {
+   "key": "llada3.0-live",
+   "name": "LLaDA3.0-Live",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-29T17:06:35+00:00",
+   "seen": "2026-12-30T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/LLaDA3.0-Live",
+   "paper": [
+    "HF Daily Papers",
+    "https://huggingface.co/papers/2612.44721"
+   ],
+   "card": {
+    "bytes": 22059162004,
+    "langs": [
+     "zh",
+     "en"
+    ],
+    "license": "apache-2.0",
+    "task": "text-to-speech",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "LLaDA3.0-Live is an open-source, full-duplex speech-to-speech model for Chinese and English. It listens while it speaks, so it can keep talking through a brief “mm-hmm” or pause when you interrupt. If an agent is searching in the background, you can say “Actually, check Friday instead” to update the request by voice.",
+    "points": [
+     "🎙️ Full-duplex conversation. LLaDA3.0-Live scored 94.3/100 on the Artificial Analysis Intelligence Index Conversational Dynamics benchmark. On Full-Duplex-Bench v1.5, it stopped speaking 600 ms after an interruption began and replied 990 ms after it ended, on average.",
+     "🤖 Asynchronous delegation. You can give Agent-Venus new instructions by voice while it works on your desktop. LLaDA3.0-Live achieved 53.0% Pass@1 on Full-Duplex-Bench v3 with each of three backends.",
+     "⚡ Self-speculative decoding. The Thinker drafts tokens with block diffusion and verifies them autoregressively on the same backbone. The self-speculative variant averaged 2.63 tokens per forward pass.",
+     "🔊 Expressive speech. The Talker streams 24 kHz audio with control over pitch, speaking rate, loudness, emotion, dialect, and nonverbal sounds. It produced its first frame about 10 ms after synthesis began."
+    ],
+    "links": {
+     "paper": "https://arxiv.org/abs/2612.44721"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": true,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "joi-c1-avatar",
+   "name": "Joi-C1-Avatar",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-29T12:25:46+00:00",
+   "seen": "2026-12-30T06:00:00+00:00",
+   "kinds": [
+    "hf-new",
+    "hf-weights"
+   ],
+   "sources": [
+    "Hugging Face / tencent"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/tencent/Joi-C1-Avatar",
+   "paper": null,
+   "card": {
+    "bytes": 10859301544,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "minimax-h3-community",
+    "task": "image-to-video"
+   },
+   "about": {
+    "text": "This repository hosts the Joi C1-Avatar Turbo inference weights for consumer GPUs (RTX 4090 24 GB and RTX 50-series ≥ 16 GB VRAM). The release provides the Turbo 44-layer H3 LipSync backbone (weights/turbo/avatar.pt, W4A8; automatically converted on-the-fly to NVFP4 on RTX 50-series ≤ 16 GB GPUs and on RTX 5090 / 5090 D recavsr720), Joi's H3-fine-tuned TAEH3 lightweight video decoder (weights/taeh3.safetensors), and optional RTX 5090 / 5090 D 720p ReCaVSR-5B fine-tuned super-resolution weights (weights/recavsr_720p/, Apache License 2.0).",
+    "links": {
+     "code": "https://github.com/Tencent/Joi-C1-Avatar",
+     "paper": "https://arxiv.org/abs/2612.35768"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "duo-1.2-distill-quant",
    "name": "Duo-1.2-distill-quant",
