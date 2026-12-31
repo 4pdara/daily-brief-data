@@ -1,12 +1,397 @@
 {
- "updated": "2026-12-30T06:33:33+00:00",
+ "updated": "2026-12-31T06:33:59+00:00",
  "window": {
-  "start": "2026-12-29T06:00:00+00:00",
-  "end": "2026-12-30T06:00:00+00:00"
+  "start": "2026-12-30T06:00:00+00:00",
+  "end": "2026-12-31T06:00:00+00:00"
  },
  "sourcesRead": 153,
  "sourcesTotal": 178,
  "models": [
+  {
+   "key": "moge-4d",
+   "name": "MoGe-4D",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T06:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / microsoft"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/microsoft/MoGe-4D",
+   "paper": null,
+   "card": {
+    "params": 1272622680,
+    "bytes": 2545368952,
+    "license": "cc-by-nc-4.0",
+    "task": "depth-estimation"
+   },
+   "about": {
+    "text": "MoGe-4D performs dense 4D reconstruction and tracking from RGB videos or unordered image collections. It estimates metric 3D geometry, camera parameters, and dense 3D trajectories.",
+    "links": {
+     "code": "https://github.com/microsoft/MoGe-4D",
+     "paper": "https://arxiv.org/abs/2611.32198"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "groovamusic",
+   "name": "GroovaMusic",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T06:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/GroovaMusic",
+   "paper": null,
+   "card": {
+    "bytes": 12381131456,
+    "license": "groovamusic-academic-research-license",
+    "arch": "GroovaModel",
+    "task": "text-to-audio",
+    "library": "pytorch"
+   },
+   "about": {
+    "text": "GroovaMusic is an end-to-end music generation agent that transforms multimodal user requests (text, images, or both) into coherent, full-length songs. It comprises two components, Composer and Producer, which respectively translate user intent into structured musical conditions and synthesize high-fidelity audio from these conditions.",
+    "points": [
+     "Style- and lyric-conditioned music generation",
+     "Long-form song generation with section-level structure",
+     "Continuous autoregressive acoustic representations",
+     "Optional intermediate ABC planning through the inference interface"
+    ],
+    "links": {
+     "paper": "https://arxiv.org/abs/2612.48515"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "singguard-rsi",
+   "name": "SingGuard-RSI-4B",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T03:26:54+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/SingGuard-RSI-4B",
+   "paper": null,
+   "card": {
+    "params": 5174964736,
+    "context": 262144,
+    "bytes": 11621416176,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "Qwen3_5ForConditionalGeneration",
+    "task": "text-generation"
+   },
+   "about": {
+    "text": "SingGuard-RSI-4B is a unified, policy-adaptive safety guardrail for autonomous agents and language models, built on Qwen3.5-4B by the SingGuard-RSI Team (AI Security Lab, Ant Group / inclusionAI).",
+    "points": [
+     "Unified Agent & Content Safety in One Checkpoint: Trained on 202,979 policy-conditioned pairs spanning agent behavior safety (100,142) and content safety (102,837).",
+     "Zero-Shot Dynamic Policy Adaptation: Enforces arbitrary natural-language policies at runtime without weight updates, achieving 97.18% composite policy compliance, 93.78% exact binary policy flip, 100.00% unseen rule enforcement, and 0.00% off-policy false positives on DPA-Bench.",
+     "Low-Latency System-1 Decisions: Reads original FP32 lm_head logits over single-token \"A\" and \"B\" with thinking mode disabled, running at 181.96 ms median (P50) and 227.88 ms mean latency per policy check on a single GPU (bfloat16 backbone, batch_size=1) — 19.3×–39.0× faster at P50 than three…",
+     "Prefix-Friendly Prompt Layout: Placing the lossless serialized State before the policy question keeps the input prefix identical across multiple policy checks on the same interaction, making the prompt layout directly compatible with prefix caching in vLLM and SGLang."
+    ]
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "dreamlite2",
+   "name": "DreamLite2",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-30T12:01:33+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / ByteDance"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/ByteDance/DreamLite2",
+   "paper": null,
+   "card": {
+    "bytes": 5838281672,
+    "license": "cc-by-nc-4.0",
+    "task": "text-to-image",
+    "library": "diffusers"
+   },
+   "about": {
+    "text": "DreamLite2 is a compact Diffusion Transformer (0.39B) that unifies text-to-image generation with instruction-guided single- and multi-image editing on mobile devices.",
+    "links": {
+     "paper": "https://arxiv.org/abs/2612.12225",
+     "code": "https://github.com/bytedance/DreamLite2",
+     "demo": "https://huggingface.co/spaces/ECHRAO/DreamLite2"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "llada3.0-air",
+   "name": "LLaDA3.0-Air-Preview",
+   "status": "preview רשמי",
+   "date": "2026-12-30T08:16:34+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/LLaDA3.0-Air-Preview",
+   "paper": null,
+   "card": {
+    "params": 124868107953,
+    "context": 262144,
+    "moe": [
+     8,
+     512
+    ],
+    "bytes": 249773203852,
+    "langs": [
+     "zh",
+     "en"
+    ],
+    "license": "mit",
+    "arch": "LLaDA3MoeVLModelLM",
+    "task": "image-text-to-text"
+   },
+   "about": {
+    "text": "LLaDA3.0-Air-Preview is a vision-language model with over 100 billion parameters. Its self-speculative decoding (Self-Spec) uses block diffusion (BD) to draft tokens in parallel and a single autoregressive (AR) pass to verify them. No separate draft model is required."
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-audio-4",
+   "name": "Qwen-Audio-4",
+   "status": "לפי דיווחים בתקשורת",
+   "date": "2026-12-30T07:10:47+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "press"
+   ],
+   "sources": [
+    "דיווחים בתקשורת"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": [
+    [
+     "Business Upturn",
+     "https://news.google.com/rss/articles/CBMixwFBVV95cUxQZlVtLURWRXVjSnI2OW1ZMnBRR1pvTUZEdlNXS3BsMmw2MUlUdTRJVGxvTG1PYWEwOXdSR3VUdGJYVWNCbU5JVmxNdUFJdVRaMWV4VXYzQmMyX3Y2Y3YtV2pfVzZYa3c0TUdjbFNXNFdIRjNhME1Jb0g4QVB4OU5fZDJyMnNnN0Z4ZUpQWnQ0VTBlT2lTbC1YeFhVWC1YbmNWUmdYbGhGd1FnaHprZ3Y5NGNzb3hNY0k0OFNOS2tLRm8yTWJiY08w?oc=5"
+    ],
+    [
+     "GuruFocus",
+     "https://news.google.com/rss/articles/CBMihAFBVV95cUxQbUZXbFRHdzQwcXJQUF9IM3k1T2pDSlRnUWx3QmxtTVZJemhyOTdBaXdmNEtDY0tJamdnZnNaZE52cHJoanNzenJXd2N4NG16eEVIX2h5eHAtNWZ2SHBmTlN6XzltWjZQaUo1MDd1WXYyQVBwd005b0tfelp6T0o5M1dIVTI?oc=5"
+    ],
+    [
+     "MLQ.ai",
+     "https://news.google.com/rss/articles/CBMimgFBVV95cUxPdW4xdFdMMDRBSWgwU3Z3NWNFUl94TllsSFJna3d3eXR1aE55ZDJpVFJKSzlFZEZBM2wwcVlhY1RkR092OC1zcE5VRDJSQnJJN3oxazNzWEw4bDV6dGVRX3Z5SjV4bDVjX0pJdjA1UDdkRld1cnNtRGdBX3o2bzRHU2praEIxb0FoaDliNHQ3QndQYUhVdXhTdE5n?oc=5"
+    ]
+   ],
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-audio-4-tts",
+   "name": "qwen-audio-4-tts",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-30T00:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-audio-4-live",
+   "name": "qwen-audio-4-live",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-30T00:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-audio-4-asr-streaming",
+   "name": "qwen-audio-4-asr-streaming",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-30T00:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-audio-4-asr",
+   "name": "qwen-audio-4-asr",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-30T00:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen-image-3.5",
+   "name": "Qwen-Image-3.5",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-30T00:00:00+00:00",
+   "seen": "2026-12-31T06:00:00+00:00",
+   "kinds": [
+    "changelog",
+    "press"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio",
+    "דיווחים בתקשורת"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": [
+    [
+     "The Defiant",
+     "https://news.google.com/rss/articles/CBMilAFBVV95cUxQOVBrd3NGMlU2cDNaRVdwRzFVQXEyNHVnQllLRkt5cjdSdlU2eGJtNVp3blVYY0t5YlA3dURFTWhYTkpISFVUUmpvSm9KYXBYbmRXOG12NFJ1M1Nsc3JZYVV2X1cyalBHTmlGQ1pOWlJURnhaT282OHJOcTJDY2dPeWVGbjIxTVdvWERDUk1BMmRWWTJo?oc=5"
+    ],
+    [
+     "Arageek",
+     "https://news.google.com/rss/articles/CBMisAFBVV95cUxOanI1VEZoNzYtM3lKUDYxRGZhakFrdE4zSF9EVWs4WE9fRG1IUVB1ODBVaVFmWWV6QWdmYVFQTVNJZmpiMllxMVVDZldmS0VRMFZwOUYxOG1scExYQjBpZjhoMUJqXzU0d3BBUDM0aHQ3TmMtMktvaGFIMzZKclpVRWU1MjlzUEhkU0xxNFNRWk8wcFJzQUZscXI3TldlZWFvcWRsOUFSTmd5ZWJsZWRrYQ?oc=5"
+    ],
+    [
+     "UrduPoint",
+     "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQa0NOS09NUjlzMktiZVdoSmNsSHQ0TDU1MHEwVWNobmp0QjJfcVg5cFk3bkwxRGVZcjdXZ2FyYXM1TlFFUjd1U2ppREF4ZGEyRFlfLWpacjdweXFPMXJqck91M3Z4Z0gtNVBzUFg4Y2ZZWmFvMFNrTTZKdHNPSlFacFQ3aE50ZkpQUlN4Q1U5VTFZMTNFdzZuRmh3eGdyeWZ3dHp4d2JpblI2WDdieGIyT0FkZ0pZN1F4LXgtSk9LamxtTWhjUTJvdXZCVl95ZjV0dlBsSGRIWXA?oc=5"
+    ],
+    [
+     "GuruFocus",
+     "https://news.google.com/rss/articles/CBMijwFBVV95cUxOenFQN3VkRlRka0RFaVFSSFczSWYxTjhqSjlOLV9nRERSVzBrM1k4R3VoSEQ4RFZ3NWVicEZ2WjI4WUZuekFVRW9HQ1g4OTl0X1U0MnQ2WkJsVHhOSGpCdmhoYjlmTEFZY2R0QlR5X0FSWkVpQkFHTk1yUmVibVRJZTJ4Zm1Kd05qTzQyQ1gtbw?oc=5"
+    ]
+   ],
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": [
+    "MarkTechPost"
+   ]
+  },
   {
    "key": "llada3.0-live",
    "name": "LLaDA3.0-Live",
