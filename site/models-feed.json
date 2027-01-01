@@ -1,12 +1,458 @@
 {
- "updated": "2026-12-31T06:33:59+00:00",
+ "updated": "2027-01-01T06:33:37+00:00",
  "window": {
-  "start": "2026-12-30T06:00:00+00:00",
-  "end": "2026-12-31T06:00:00+00:00"
+  "start": "2026-12-31T06:00:00+00:00",
+  "end": "2027-01-01T06:00:00+00:00"
  },
  "sourcesRead": 153,
  "sourcesTotal": 178,
  "models": [
+  {
+   "key": "aster",
+   "name": "ASTER",
+   "status": "מודל או גרסה חדשה",
+   "date": "2027-01-01T06:00:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / nvidia"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/nvidia/ASTER",
+   "paper": null,
+   "card": {
+    "bytes": 29107933400,
+    "license": "openmdw-1.1"
+   },
+   "about": {
+    "text": "ASTER is a video world simulator from NVIDIA Cosmos Lab built on Cosmos 3. It predicts future frames from an initial image, a caption, 3D point trajectories for the controlled object or body, and a camera trajectory.",
+    "links": {
+     "blog": "https://research.nvidia.com/labs/cosmos-lab/aster",
+     "code": "https://github.com/NVlabs/ASTER"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "realtime-venus-omni-1.5",
+   "name": "Realtime-Venus-Omni-1.5",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T17:21:10+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / inclusionAI"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/inclusionAI/Realtime-Venus-Omni-1.5",
+   "paper": null,
+   "card": {
+    "params": 9736298036,
+    "bytes": 19997179836,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "VenusOmniModel",
+    "task": "any-to-any",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Realtime-Venus-Omni-1.5 is an upgraded version of Realtime-Venus-Omni (V1) for full-duplex voice and video conversations. Both models have 9B parameters.",
+    "links": {
+     "code": "https://github.com/inclusionAI/Realtime-Venus-Omni-1.5",
+     "paper": "https://arxiv.org/pdf/2612.45903"
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "spacetimer",
+   "name": "spacetimer",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T16:13:24+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / facebook"
+   ],
+   "variants": 2,
+   "url": "https://huggingface.co/facebook/spacetimer-nano",
+   "paper": null,
+   "card": {
+    "params": 6965486784,
+    "bytes": 13931029264,
+    "langs": [
+     "en"
+    ],
+    "license": "fair-noncommercial-research-license",
+    "task": "video-to-video",
+    "library": "spacetimer"
+   },
+   "about": {
+    "text": "Spacetimer-Nano reshoots a video in space and time. Given one video, a new camera path and a time map (which source instant each output frame shows), it renders the video again: bullet time, freeze-then-resume, slow motion, reversal, or any of these combined with a camera move. See also Spacetimer, the larger model."
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "grok-5",
+   "name": "Grok 5",
+   "status": "לפי דיווחים בתקשורת",
+   "date": "2026-12-31T14:55:30+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "press"
+   ],
+   "sources": [
+    "דיווחים בתקשורת"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": [
+    [
+     "Livemint",
+     "https://news.google.com/rss/articles/CBMi9gFBVV95cUxOU3hCcl9jM0NYbWc3OFIwT2RGMjM3Tmp1WU9BUmhCNmNpRFgzLTQ0VnhkZjlWdkl2U1dhZzdUUG9hOFZXR2h4TEpnYWRZNXFjWFk3UUhCejhza25mbm1UYnpzemlhVVNWTlF1WXpGMU9JalNjLWJQV0xkY3hqQ2k5TjdGbjg1YkF3aC1wYXVfMWM1UUJtZ2FzM05LeXBKTGNSS1J6Q0VUQjhmMzl5Rmo4cnM2dU1vNUJnYUZiZW5lOVBlczYzVF9LOXBqRmstd3hUd2JBczA0SzlpUWUwRTFrcWNOc003bkw5NzVrM3QzVzJZTk5mV1HSAfsBQVVfeXFMUEd3WWJKczFFdmRJcVctbklWQmt0VldVUTZWU3VuOV9oMEVkZU01Ukg5RUMzS1E4R08yYm02MjE1aGItcXk4cXptQ2RHRFByRVpxeXh3bGVwcTZneHhtblhqWm1ReXJ6eU53Z2V2MkFCWnFBbU05WkxESTFRTUZnb3JhUkItOFcxbWlSOTBPcEIybUloWkNoZzVkY0d5WV9ZaEgzZUIwUkxMVXozRy15bG1DZHdYb2wzcmF4UEJoTWNDWGlYSnhOXy1hQm8zdHROa3pmcmNBUXNXb29aUXBEQW10ampYdXN3X2N1ZTFIZEJCNnZQTHF3aTdJc0k?oc=5"
+    ],
+    [
+     "KarloBag.eu",
+     "https://news.google.com/rss/articles/CBMivgFBVV95cUxQS2ZVYWl2bldfSy1BMHNOTVhIVVhoYW5DZjJrb2lJRmJvR3J4bWdxenBtel9mWHZPVldhNjVkZnRZS3E5QWIyV1lMLXY3YnJqTllRS3p3a3dVXzRfMkpINEhkZjFlMjVRU203OTk3SkJSRW9Oc2JzS2h2QzRGclhGUmVZdjNKMWZCeXhXT0FzSGViU0E1dEdORkZ1OTVWaFN4aG0xR2JFWUlaTkxCSWQwUDBoRnI0bVVNbVJabTln?oc=5"
+    ],
+    [
+     "TestingCatalog AI News",
+     "https://news.google.com/rss/articles/CBMikAFBVV95cUxNdFlpcG4za0xHei1QZWdVUWthLWpLUkxZYl9VTFZoREZCQVV4cFFmay0xT2hTYTlnU3MzNW1BZ0VQM04xeGJBcGZfMjNhOUI3TENhVUw5U01nOE9Wc0ZqclA5SUlCQzJCR3JPN2UwOGt0UHZjUWdvNWNobHYtVndtbkpaa1RqZHlGRW52aUFsOUc?oc=5"
+    ],
+    [
+     "9to5Mac",
+     "https://news.google.com/rss/articles/CBMiekFVX3lxTE5NYURfRldGcDFhbE80N1c1LW5fYWRaNDdqRnlzQWI0SVlud2xHcjljV0ludGh0OXdJOXpOeGdMLUFtZDdNTlhSUGxSY25qdlhDUHpBVTdzTkNDOHJGUUd0Q2U2NkVCVE4wSGFkYzVsRHhxMDdqNFVZYUZB?oc=5"
+    ]
+   ],
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Artificial Analysis"
+   ],
+   "news": []
+  },
+  {
+   "key": "agnes-3.1-pro",
+   "name": "Agnes-3.1-Pro",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T09:50:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face Trending"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/Agnes-AI/Agnes-3.1-Pro",
+   "paper": null,
+   "card": {
+    "params": 198131639251,
+    "context": 1000000,
+    "moe": [
+     10,
+     512
+    ],
+    "bytes": 396263529736,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "other",
+    "arch": "AgnesProForConditionalGeneration",
+    "task": "image-text-to-text",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Agnes 3.1 Pro (shown as Agnes 3.1 Pro in the figure below) is a multimodal mixture-of-experts model distributed with its model implementation, tokenizer, chat template, and image/video processors. The language model has ~147B parameters with ~8.3B activated per token, a 51B-parameter n-gram embedding table that lives in host memory at inference time and a 0.45B vision encoder (~198B parameters in all). It supports a 1,000,000-token context, image and video input, thinking with selectable effort, and native tool calling. This release provides BF16 weights.",
+    "points": [
+     "Looped depth. Agnes 3.1 Pro uses a looped-depth design: a group of its middle layers is applied more than once per token with a damped residual update, which deepens the computation without adding parameters.",
+     "3D generation. After dedicated 3D training, Agnes 3.1 Pro has a stronger grasp of geometric structure, proportion and spatial layout, and builds finely modelled objects and complex three-dimensional scenes.",
+     "Agentic work. Native tool calling, thinking with selectable effort (xhigh, medium, low), a 1M-token context and image/video input in one model."
+    ],
+    "table": {
+     "cols": [
+      "Benchmark",
+      "Agnes 3.1 Pro",
+      "Kimi K3.1 Pro",
+      "MiniMax M4",
+      "DeepSeek V4.1 Flash",
+      "GPT-6.3 Astra",
+      "Claude Opus 5.5",
+      "Rank"
+     ],
+     "rows": [
+      [
+       "DeepSWE 1.1",
+       "79.6",
+       "75.5",
+       "—",
+       "—",
+       "—",
+       "74.2",
+       "1 / 3"
+      ],
+      [
+       "OfficeQA Pro v2",
+       "64.44",
+       "64.4",
+       "50",
+       "48",
+       "—",
+       "62.2",
+       "1 / 5"
+      ],
+      [
+       "GPQA-Diamond",
+       "94.42",
+       "94.2",
+       "91",
+       "92.2",
+       "96.6",
+       "94.1",
+       "2 / 6"
+      ],
+      [
+       "τ³-Banking",
+       "54.2",
+       "59.8",
+       "—",
+       "47.1",
+       "52.6",
+       "55.0",
+       "3 / 5"
+      ],
+      [
+       "AA-Omniscience v1.1 · Non-hallucination rate",
+       "50.4",
+       "58.2",
+       "57.4",
+       "37.7",
+       "33.3",
+       "48.5",
+       "3 / 6"
+      ],
+      [
+       "AA-Omniscience v1.1 · Accuracy",
+       "52.3",
+       "47.3",
+       "41.3",
+       "41.7",
+       "66.0",
+       "66.3",
+       "3 / 6"
+      ],
+      [
+       "HLE-Diamond",
+       "40.7",
+       "39.4",
+       "43.7",
+       "33.1",
+       "73.9",
+       "67.9",
+       "4 / 6"
+      ],
+      [
+       "Terminal-Bench 4.1",
+       "50.8",
+       "68.2",
+       "56.6",
+       "61.1",
+       "66.2",
+       "66.4",
+       "6 / 6"
+      ]
+     ],
+     "more": 0
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "agnes-3.1-flash",
+   "name": "Agnes-3.1-Flash",
+   "status": "מודל או גרסה חדשה",
+   "date": "2026-12-31T09:49:16+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face Trending"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/Agnes-AI/Agnes-3.1-Flash",
+   "paper": null,
+   "card": {
+    "params": 63622313235,
+    "context": 1048576,
+    "moe": [
+     8,
+     256
+    ],
+    "bytes": 127244851888,
+    "langs": [
+     "en",
+     "zh"
+    ],
+    "license": "apache-2.0",
+    "arch": "AgnesMoeForConditionalGeneration",
+    "task": "image-text-to-text",
+    "library": "transformers"
+   },
+   "about": {
+    "text": "Agnes 3.1 Flash is a fast sparse mixture-of-experts vision-language model distributed with its model implementation, tokenizer, chat encoder, and image/video processors. The language model has ~42B parameters with ~4.4B activated per token; the package adds a 20B n-gram embedding table that lives in host memory at inference time, a 0.9B multi-token-prediction (MTP) module and a 0.45B vision encoder. It supports a 1,048,576-token context, image and video input, thinking with selectable reasoning effort, and native tool calling.",
+    "table": {
+     "cols": [
+      "Benchmark",
+      "Agnes 3.1 Flash",
+      "GPT-6 Luna",
+      "Claude Opus 4.8",
+      "Qwen4-35B-A3B",
+      "GLM-5.3 Flash",
+      "Rank"
+     ],
+     "rows": [
+      [
+       "DeepSWE 1.1",
+       "73.45",
+       "66.6",
+       "59.0",
+       "61.8",
+       "63.4",
+       "1 / 5"
+      ],
+      [
+       "AA-Omniscience v1.1 (Public 300) · Non-hallucination rate",
+       "28.02",
+       "19.02",
+       "—",
+       "80.00",
+       "61.79",
+       "3 / 4"
+      ],
+      [
+       "AA-Omniscience v1.1 (Public 300) · Accuracy",
+       "39.33",
+       "38.67",
+       "—",
+       "18.33",
+       "29.33",
+       "1 / 4"
+      ],
+      [
+       "AA-Omniscience v1.1 (Public 300) · Net score",
+       "−4.33",
+       "−11.00",
+       "—",
+       "2.00",
+       "2.33",
+       "3 / 4"
+      ],
+      [
+       "Terminal-Bench 4.1",
+       "27.87",
+       "12.6",
+       "21.7",
+       "21.7",
+       "32.8",
+       "2 / 5"
+      ],
+      [
+       "τ³-Banking",
+       "28.90",
+       "40.2",
+       "34.2",
+       "—",
+       "47.2",
+       "4 / 4"
+      ],
+      [
+       "HLE-Diamond",
+       "23.80",
+       "22.2",
+       "—",
+       "11.1",
+       "18.2",
+       "1 / 4"
+      ],
+      [
+       "GPQA-Diamond",
+       "85.86",
+       "—",
+       "92.0",
+       "86.9",
+       "91.2",
+       "4 / 4"
+      ],
+      [
+       "OfficeQA Pro v2",
+       "34.40",
+       "—",
+       "32.2 (Claude Code) / 34.4 (Genie)",
+       "—",
+       "—",
+       "1 / 2"
+      ],
+      [
+       "MMMU-Pro (Standard)",
+       "74.05",
+       "80",
+       "78.9",
+       "76",
+       "—",
+       "4 / 4"
+      ]
+     ],
+     "more": 1
+    }
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "moge-4d",
    "name": "MoGe-4D",
@@ -121,6 +567,108 @@
      "Prefix-Friendly Prompt Layout: Placing the lossless serialized State before the policy question keeps the input prefix identical across multiple policy checks on the same interaction, making the prompt layout directly compatible with prefix caching in vLLM and SGLang."
     ]
    },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen3.7-text-embedding",
+   "name": "qwen3.7-text-embedding",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-31T00:00:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "gemini-3.7-flash",
+   "name": "gemini-3.7-flash",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-31T00:00:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Gemini API Changelog"
+   ],
+   "variants": null,
+   "url": "https://ai.google.dev/gemini-api/docs/changelog.md.txt",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [
+    "Vals AI Benchmarks"
+   ],
+   "news": []
+  },
+  {
+   "key": "qwen3.7",
+   "name": "Qwen3.7",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-31T00:00:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "qwen3-7-text-embedding",
+   "name": "Qwen3-7-Text-Embedding",
+   "status": "פתיחת API רשמית",
+   "date": "2026-12-31T00:00:00+00:00",
+   "seen": "2027-01-01T06:00:00+00:00",
+   "kinds": [
+    "changelog"
+   ],
+   "sources": [
+    "Alibaba Cloud Model Studio"
+   ],
+   "variants": null,
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "paper": null,
+   "card": null,
+   "about": null,
    "board": null,
    "press": null,
    "gguf": [],
