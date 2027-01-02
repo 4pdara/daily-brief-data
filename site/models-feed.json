@@ -1,12 +1,112 @@
 {
- "updated": "2027-01-01T06:33:37+00:00",
+ "updated": "2027-01-02T06:33:30+00:00",
  "window": {
-  "start": "2026-12-31T06:00:00+00:00",
-  "end": "2027-01-01T06:00:00+00:00"
+  "start": "2027-01-01T06:00:00+00:00",
+  "end": "2027-01-02T06:00:00+00:00"
  },
  "sourcesRead": 153,
  "sourcesTotal": 178,
  "models": [
+  {
+   "key": "gr00t2-robodojo",
+   "name": "gr00t2-robodojo",
+   "status": "מודל או גרסה חדשה",
+   "date": "2027-01-02T04:00:19+00:00",
+   "seen": "2027-01-02T06:00:00+00:00",
+   "kinds": [
+    "hf-new"
+   ],
+   "sources": [
+    "Hugging Face / nvidia"
+   ],
+   "variants": null,
+   "url": "https://huggingface.co/nvidia/gr00t2-robodojo",
+   "paper": null,
+   "card": {
+    "params": 11200211464,
+    "bytes": 22400622352,
+    "license": "openmdw-1.1",
+    "task": "robotics",
+    "library": "gr00t2"
+   },
+   "about": {
+    "text": "A GR00T 2 checkpoint post-trained on RoboDojo demonstrations for the RoboDojo benchmark (ARX X5 bimanual robot, arx_x5 embodiment, three cameras). EMA weights of step 60,000."
+   },
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "river-1",
+   "name": "River-1 Base",
+   "status": "נוסף לקטלוג API",
+   "date": "2027-01-01T13:53:18+00:00",
+   "seen": "2027-01-02T06:00:00+00:00",
+   "kinds": [
+    "api-catalog"
+   ],
+   "sources": [
+    "OpenRouter Models"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": null,
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
+  {
+   "key": "mai-cyber-2-flash",
+   "name": "MAI Cyber 2 Flash",
+   "status": "לפי דיווחים בתקשורת",
+   "date": "2027-01-01T09:50:00+00:00",
+   "seen": "2027-01-02T06:00:00+00:00",
+   "kinds": [
+    "press"
+   ],
+   "sources": [
+    "דיווחים בתקשורת"
+   ],
+   "variants": null,
+   "url": null,
+   "paper": null,
+   "card": null,
+   "about": null,
+   "board": null,
+   "press": [
+    [
+     "ET CIO",
+     "https://news.google.com/rss/articles/CBMigwJBVV95cUxQRTRsUVhMUWlXTnNNVmJjblFPWXRXb3NLc0hjU0tBaG96ZzhQeU1PVlc2MjBVTEpqclNpZ1ZRdW9Ba1ZNbVpkYmVvS3BuSF9mWnhSWG9KTDFwM1JkNjduU1VpNnBKNEd5YlkzNGV3VmpuVWh0R3FMNVNHRzRYOTk2bktaSVJfUDl0UkdWV3B2em1RY2RJWlZDMmNYcmFyUTByTnN4Q3dNSURvbllKQWNUUXFBSkFueUVHdzd2ZFhhWUtVVHVWS0ZoZnJDVDZxTXlEcUctRHJnSC16bnRya1dZeTExMkp0SHJvTTJmQXFkeXktUWlNeHRjelg0cUljel9vY2w40gGIAkFVX3lxTE4zYmFJVmUweWRENzRqdFJTdkl3cW1xUk5NS2l4SWJMblNmYV9DenJoYlM2eDRENW9PM0F6RXZ3RFRuN0hxOVA4RDIwRDlOajlFdDIwVTF2TFZfaDJvQVI3U0xPbGNVRzgteV9VU1Z5aDBic051TDVuUkdOcEc5VW1ORVNwSXlabVhUT0l1ZzFDWUxLakgwaFlxd2lDM1NvbGlqSlY0Y3ZOdGJkQV9YMG1GMVREVTAyZDU0bmVQQWdCTGZVN1Q5dzFhWHozck9CUjhCMkpMRFA5Tng3ekpDZXp1S1A1M1BCem9nbFJ1NnRQRXUzRjRld3BSRU8zM1VlaGN5Zy1mdVQ4Zg?oc=5"
+    ],
+    [
+     "BusinessLine",
+     "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQWU90M1lGSHJoMndtNFczYlJ4dUFVN0JUaHdGTXZxV0VJekpDX3l0X2F3QjVqZjdZbEh4a0dXek10ZnBTTzJScmNCNmFqZm5tT1I1d1V2VEFnYVlVbXZBRVlwdWlQZ0lveTlCc0ZNeE84Sm9DbEZwU0hEZWJSSFJnRzA5d1p6RHJMM2huamxIVXdzSGVZRUM5cWV5aFhPa2R5RjlrUU1CN29ISG5zdjBKSTUxcTRnSW9KdGs5YWRrUzFUS2N2dDZEZFZTYV80S3BtZXBwLU93NlBoUnNGYzFZ0gHmAUFVX3lxTE1NTjgxbjV2THdtZ25qZUZHdk5ianEyQm1ucHJiSlN4dHVhZmRTdmNCaFdnSEpZeUpldjhJS3FoeGltTm8xaVptcjhkN1pYVVZQZl9FM2lUai1aTHRkX3BTdElvUWJzNHp3RDloUnUtN2k4QTl6SjhleVZvSUE2YmlLaXItTW9tbkFLdFNQS3h3eU40blFoOHAtdFdDM0lxT2gyWmxtdVY1OEdqRnNidlJhUUg4TzU1QnA0bkYyUW5pRl9qaVBDc0Rid3NYZ0kwa0RFbHZReU9GZFNRUTg5LUE1ZEZqUEt3?oc=5"
+    ],
+    [
+     "Digit",
+     "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQVWk0RHRJcWhDX3ZzbXZQdE11dERUX043dGNHNFIxU0EtTHBMdnlaYk0yck9PSmNfU0thYTlOR3E5aEFxY1hpY1NfcHZvcHhxSXJ1U3M4cGFYNE02VHhiQmlLa3E2ZU5KZWlKUTRBUHNNUHpEZU5aLWNoMGNWYXJaUERwZTBDbzBMdElYdjNrQmo1bDUyblE0R2dmbW1YbVl3Y3oyd09La2dZQUhDMXk0c0QyNjFnRVBLMmlVTkpYekgxQ0ZTZmFycEY2UG1ENkM3Z3o0T1llMGxETndnazY3ddIB5wFBVV95cUxQSVRZRUJERElwX1pQRkpQN2hWYWFEdHdOUUNmRWdQaDg2UkE2eHZCQzdBNFNuTlVXM2xRc1h1bkcwcldla014MExzY1hDdnFiQVRpbjNVdzJVcHJoekJ4UFBKcWxzdUZjVi1jaF84SEMzam5NOHJBV0tXMjFiZ2I3eUJ3Y0hSOGRZZW5IVWFicUZjcF9WbVZxblI4Y2dfRDN1RE9FRmszckk1eWZpYmVRLVNHM2lxY0VtZGNocGRnVHl0bWRlMkdLNWV3a1c1WVBWQzdRWFB3U0pQTlYwd1RvaW5uZTRSOWc?oc=5"
+    ],
+    [
+     "JournalArta",
+     "https://news.google.com/rss/articles/CBMilgFBVV95cUxOREFpWFFNT0hCcklXUlJOVTN4blNBVXBZM0FwYjJhRUVuVE12dlp2SmVHTHFKcVNRWGdSai1zTzllUUoxdVlFSHFWZVctZFEyc20zb2c5OEJoU2FsalJ0eUR6cGVYUk1RZ2UtY3JfSUliNHBoM2h2M0xMT2k3T2JMQnE3bFhxTnJwTmVaVm9PMTRXczJMR1E?oc=5"
+    ]
+   ],
+   "gguf": [],
+   "mlx": false,
+   "local": [],
+   "bench": [],
+   "news": []
+  },
   {
    "key": "aster",
    "name": "ASTER",
